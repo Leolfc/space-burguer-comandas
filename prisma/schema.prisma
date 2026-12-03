@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Listas fechadas ----------
+
+enum StatusComanda {
+  ABERTA
+  FECHADA
+  CANCELADA // aberta por engano e encerrada sem nenhum item
+}
+
+enum FormaPagamento {
+  DINHEIRO
+  PIX
+  CARTAO_DEBITO
+  CARTAO_CREDITO
+}
+
+// Mesma classificação do site. Só HAMBURGUER e COMBO aceitam
+// adicionais e observação, e exigem ponto da carne.
+enum TipoItem {
+  HAMBURGUER
+  COMBO
+  PORCAO
+  PASTEL
+  BEBIDA
+}
+
+enum PontoCarne {
+  MAL_PASSADO
+  AO_PONTO
+  BEM_PASSADO
+}
+
+// ---------- Coleções ----------
+
+model Usuario {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  nome      String // aparece na comanda: "aberta por Ana"
+  login     String   @unique // sempre em minúsculas
+  senhaHash String // resultado do bcrypt, nunca a senha
+  ativo     Boolean  @default(true)
+  criadoEm  DateTime @default(now())
+}
+
+model Mesa {
+  id       String    @id @default(auto()) @map("_id") @db.ObjectId
+  numero   Int       @unique
+  nome     String?
+  ativa    Boolean   @default(true) // desativar, nunca apagar
+  criadaEm DateTime  @default(now())
+  comandas Comanda[]
+}
+
+model Comanda {
+  id     String        @id @default(auto()) @map("_id") @db.ObjectId
+  mesaId String        @db.ObjectId
+  mesa   Mesa          @relation(fields: [mesaId], references: [id])
+  status StatusComanda @default(ABERTA)
+
+  // Garante UMA comanda aberta por mesa (decisão 1).
+  // Aberta:    "aberta:<id da mesa>"
+  // Encerrada: "encerrada:<id da comanda>"
+  travaMesa String @unique
+
+  // Sobe 1 a cada alteração (decisões 2 e 3).
+  versao Int @default(1)
+
+  itens ItemComanda[]
+
+  abertaEm  DateTime @default(now())
+  abertaPor String // nome do usuário naquele momento
+
+  // Preenchidos só ao fechar ou cancelar.
+  encerradaEm    DateTime?
+  encerradaPor   String?
+  formaPagamento FormaPagamento?
+  totalCentavos  Int? // gravado no fechamento e nunca mais alterado
+
+  @@index([status, encerradaEm])
+}
+
+// ---------- Partes da comanda (ficam dentro do documento dela) ----------
+
+// Uma linha da comanda: a foto do item no momento do pedido.
+type ItemComanda {
+  linhaId       String // gerado pela tela; reenvio não duplica (decisão 7)
+  itemId        String // id no site principal, só como referência
+  nome          String
+  tipo          TipoItem
+  precoCentavos Int // preço unitário, sem adicionais
+  quantidade    Int
+  adicionais    AdicionalComanda[]
+  pontoCarne    PontoCarne?
+  observacao    String?
+  lancadoEm     DateTime
+  lancadoPor    String
+
+  // Preenchidos juntos quando o item sai na via da cozinha (decisão 13).
+  // Os três vazios = a cozinha ainda não recebeu este item.
+  viaCozinha Int? // número da via dentro da comanda: 1, 2, 3...
+  enviadoEm  DateTime?
+  enviadoPor String?
+
+  removidoEm  DateTime? // remover é marcar, não apagar
+  removidoPor String?
+}
+
+type AdicionalComanda {
+  adicionalId   String // id no site principal, só como referência
+  nome          String
+  precoCentavos Int
+  quantidade    Int // por unidade do item, de 1 a 4
+}

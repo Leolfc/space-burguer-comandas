@@ -1,0 +1,139 @@
+/* O que vale para todas as telas: cores, letras, campos e botões. */
+
+:root {
+  --laranja: #c83f12;
+  --laranja-escuro: #a3320d;
+  --texto: #222;
+  --texto-fraco: #5c5c5c;
+  --fundo: #f5f3f1;
+  --papel: #fff;
+  --borda: #d4cfca;
+  --perigo: #b3141c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+/* 16px ou mais: com letra menor, o iPhone dá zoom sozinho ao tocar no campo. */
+input {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 16px;
+  padding: 0 12px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--papel);
+  color: inherit;
+  font: inherit;
+}
+
+/* 48px de altura para acertar com o dedo, no meio do movimento. */
+button {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--laranja);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--laranja-escuro);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+button.secundario {
+  border: 1px solid var(--borda);
+  background: var(--papel);
+  color: var(--texto);
+}
+
+button.secundario:hover {
+  background: var(--fundo);
+}
+
+:focus-visible {
+  outline: 3px solid var(--laranja);
+  outline-offset: 2px;
+}
+
+.erro {
+  color: var(--perigo);
+  font-weight: 600;
+}
+
+.erro:empty {
+  display: none;
+}
+
+/* Barra do alto das telas internas */
+.topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--borda);
+  background: var(--papel);
+}
+
+/* O nome de quem entrou empurra o botão Sair para a direita. */
+.topo #usuario {
+  margin-right: auto;
+  color: var(--texto-fraco);
+}
+
+/* Tela de login */
+.login {
+  max-width: 380px;
+  margin-top: 8vh;
+  padding: 24px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--papel);
+}
+
+.login > p {
+  margin: 4px 0 24px;
+  color: var(--texto-fraco);
+}
+
+.login .erro {
+  margin: 0 0 16px;
+}
+
+.login button {
+  width: 100%;
+}
