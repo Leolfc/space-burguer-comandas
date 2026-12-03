@@ -50,6 +50,7 @@ A maionese verde do site (linhas 162-163) não é cobrada no salão, então fica
 │  └─ servicos/
 │     ├─ usuarios.js        criar usuário, trocar senha, conferir login
 │     ├─ cardapio.js        busca na API, cache, limpeza de HTML, tipo do item
+│     ├─ mesas.js           listar com o resumo da comanda, criar, renomear, desativar
 │     └─ comandas.js        abrir, alterar, fechar, cancelar, enviar à cozinha
 ├─ public/
 │  ├─ login.html  index.html  comanda.html  historico.html  gerenciar-mesas.html
@@ -95,8 +96,8 @@ enum FormaPagamento {
   CARTAO_CREDITO
 }
 
-// Mesma classificação do site. Só HAMBURGUER e COMBO aceitam
-// adicionais e observação, e exigem ponto da carne.
+// Mesma classificação do site. Só HAMBURGUER e COMBO aceitam adicionais
+// e exigem ponto da carne. Observação, opcional, vale para todos.
 enum TipoItem {
   HAMBURGUER
   COMBO
@@ -199,17 +200,19 @@ A "última via" é o maior `viaCozinha` entre os itens, então não precisa de o
 
 ## Regras do site que vou reproduzir
 
-Reescritas no nosso código, sem importar o arquivo.
+Reescritas no nosso código, sem importar o arquivo. Só a observação é diferente do site, de propósito.
 
 | Regra | No site | Aqui |
 | --- | --- | --- |
 | Tipo do item | 2052-2056, 232-234 | Mesma ordem: porção, pastel, combo, bebida; o resto é hambúrguer |
-| Quem tem adicionais e observação | 190-195 | Só hambúrguer e combo |
+| Quem tem adicionais | 190-195 | Só hambúrguer e combo |
 | Limite por adicional | 686 | Até 4 de cada, por unidade do item |
 | Adicionais visíveis | 66 | Só os que não estão com `ativo: false` |
 | Ponto da carne | 225-227, 1140-1144 | Obrigatório em hambúrguer e combo |
-| Observação | 759-766 | Texto livre e os mesmos 6 atalhos ("Sem tomate", "Sem queijo"...) |
+| Observação | 190-195, 759-766 | Todos os tipos aceitam, sempre opcional (no site, só hambúrguer e combo). Texto livre de até 200 letras. Os 6 atalhos ("Sem tomate", "Sem queijo"...) são de lanche e aparecem só em hambúrguer e combo |
 | Preço da linha | 1371-1375 | (preço + adicionais) × quantidade; no site a quantidade é sempre 1 |
+
+**Por que a observação mudou (decidido em 03/12/2026):** no salão ela vai para o papel da cozinha. É onde se anota o ponto diferente de cada hambúrguer de um combo ("1 ao ponto, 1 bem passado") e os acompanhamentos de uma porção.
 
 O preço no salão é o mesmo do delivery, lido da API do site.
 
@@ -233,9 +236,9 @@ O preço no salão é o mesmo do delivery, lido da API do site.
 | Rota | Corpo | Sucesso | Erros |
 | --- | --- | --- | --- |
 | `GET /api/cardapio` | | 200 cardápio (exemplo abaixo) | 503 API fora do ar e nenhum cardápio em cache |
-| `GET /api/mesas` | | 200 `[{ id, numero, nome, ativa, comanda }]`; `comanda` é `null` ou `{ id, abertaEm, quantidadeItens, itensParaCozinha, totalCentavos }` | |
-| `POST /api/mesas` | `{ numero, nome? }` | 201 mesa | 409 número já existe |
-| `PATCH /api/mesas/:id` | `{ nome?, ativa? }` | 200 mesa | 409 mesa com comanda aberta não desativa |
+| `GET /api/mesas` | | 200 `[{ id, numero, nome, ativa, comanda }]`; `comanda` é `null` ou `{ id, abertaEm, quantidadeItens, itensParaCozinha, totalCentavos }`. As quantidades são em unidades: "2x Space Bacon" conta 2. Vêm também as desativadas | |
+| `POST /api/mesas` | `{ numero, nome? }` | 201 mesa | 409 `MESA_JA_EXISTE` |
+| `PATCH /api/mesas/:id` | `{ nome?, ativa? }` | 200 mesa | 409 `MESA_OCUPADA`, se tentar desativar com comanda aberta |
 
 ### Comandas
 
@@ -246,10 +249,12 @@ O preço no salão é o mesmo do delivery, lido da API do site.
 | `GET /api/comandas?dia=2026-12-02` | | 200 `{ dia, totalCentavos, comandas: [{ id, mesa, status, abertaEm, encerradaEm, formaPagamento, totalCentavos }] }` | 400 data inválida |
 | `POST /api/comandas/:id/itens` | `{ linhaId, itemId, quantidade, adicionais: [{ adicionalId, quantidade }], pontoCarne, observacao }` | 201 comanda | 400 fere uma regra; 409 `ITEM_INDISPONIVEL`; 409 `COMANDA_ENCERRADA` |
 | `PUT /api/comandas/:id/itens/:linhaId` | `{ quantidade, adicionais, pontoCarne, observacao }` | 200 comanda | os mesmos do POST; 404 linha já removida; 409 `ITEM_JA_ENVIADO`, se o item já foi para a cozinha e o pedido não é só diminuir a quantidade |
-| `DELETE /api/comandas/:id/itens/:linhaId` | | 200 comanda | 409 `COMANDA_ENCERRADA` |
+| `DELETE /api/comandas/:id/itens/:linhaId` | | 200 comanda, também se o item já estava removido | 409 `COMANDA_ENCERRADA`; 404 o item nunca existiu |
 | `POST /api/comandas/:id/enviar-cozinha` | vazio | 200 comanda, com todos os itens pendentes marcados com o próximo número de via, quem e quando | 409 `NADA_PARA_ENVIAR`; 409 `COMANDA_ENCERRADA` |
 | `POST /api/comandas/:id/fechar` | `{ versao, formaPagamento }` | 200 comanda | 409 `COMANDA_MUDOU` (traz a comanda atual); 409 `COMANDA_ENCERRADA`; 400 sem itens |
-| `POST /api/comandas/:id/cancelar` | vazio | 200 comanda | 409 ainda tem item |
+| `POST /api/comandas/:id/cancelar` | vazio | 200 comanda | 409 `COMANDA_COM_ITENS` |
+
+Pedido que fere uma regra ou vem errado responde 400 `PEDIDO_INVALIDO`, com a explicação no texto. Se muitos aparelhos disputarem a mesma comanda e a gravação não passar em 10 tentativas, a resposta é 503 `COMANDA_DISPUTADA`, e é só tentar de novo.
 
 Reimprimir a via da cozinha não tem rota. A comanda já traz o número da via de cada item, e a tela imprime de novo a maior, sem gravar nada. Com a comanda já aberta na tela, funciona até sem internet.
 
@@ -293,7 +298,7 @@ Formato do cardápio:
 ## Telas
 
 - **Login** (`login.html`).
-- **Mesas** (`index.html`). Grade com 3 colunas no celular e mais no notebook. Cada mesa mostra número, nome, "Livre" ou "Aberta" (texto e cor), total parcial e há quanto tempo está aberta. Mesa com item pendente mostra também "2 para a cozinha": é o que avisa quem está no notebook que há pedido esperando papel. Tocar numa livre pergunta se quer abrir a comanda; tocar numa aberta entra nela.
+- **Mesas** (`index.html`). Grade com 3 colunas no celular e mais no notebook. Cada mesa mostra número, nome, "Livre" ou "Aberta" (texto e cor), total parcial e há quanto tempo está aberta. Mesa com item pendente mostra também "2 para a cozinha": é o que avisa quem está no notebook que há pedido esperando papel. Tocar numa livre pergunta se quer abrir a comanda; tocar numa aberta entra nela. A grade mostra as mesas ativas e também qualquer desativada que ainda tenha comanda aberta, para nenhuma comanda sumir de vista.
 - **Comanda** (`comanda.html`). No celular, a comanda ocupa a tela e o cardápio abre por cima. No notebook, os dois ficam lado a lado.
 - **Histórico** (`historico.html`). Começa no dia de hoje, lista as comandas encerradas e o total do dia. Tocar abre a comanda só para leitura, com o botão "Comanda do caixa".
 - **Gerenciar mesas** (`gerenciar-mesas.html`). Adicionar, mudar o nome, desativar e reativar.
@@ -325,7 +330,7 @@ CELULAR                          NOTEBOOK (a partir de 900px)
 
 **Fechar com item pendente:** se algum item não foi para a cozinha, a tela avisa antes, mas deixa fechar (pode ser uma Coca entregue na hora).
 
-**Lançar item:** tocar no item abre uma janela com quantidade, ponto da carne, adicionais com − e +, atalhos e observação. O botão já mostra o valor calculado. Bebida, porção e pastel mostram só a quantidade. Item indisponível aparece apagado e não abre.
+**Lançar item:** tocar no item abre uma janela com quantidade, ponto da carne, adicionais com − e +, atalhos e observação. O botão já mostra o valor calculado. Bebida, porção e pastel mostram só a quantidade e a observação, sem os atalhos. Item indisponível aparece apagado e não abre.
 
 **Atualização automática** (mesas e comanda):
 
@@ -466,6 +471,7 @@ Cenários cobertos:
 - O mesmo `linhaId` enviado duas vezes: um item só.
 - O preço muda no cardápio: a comanda já lançada não muda.
 - Recusados: item indisponível, 5 unidades do mesmo adicional, hambúrguer sem ponto, adicional em bebida.
+- Observação aceita nos cinco tipos de item, e nunca obrigatória.
 - API fora do ar: devolve o último cardápio com `desatualizado: true`, ou 503 se não houver cache.
 - Cache: 20 pedidos juntos geram uma busca só, e o site de mentira confirma que só recebeu GET.
 - "Coca 350ml 🥤" é impresso como "Coca 350ml".
@@ -483,7 +489,7 @@ Nas Etapas 4 e 5, abro as telas em 390px e 1366px, com duas janelas ao mesmo tem
 
 ## Perguntas em aberto para o cliente
 
-Já respondidas: preço igual ao do delivery; sem 10%, couvert ou desconto por enquanto; uma forma de pagamento por comanda; maionese não é cobrada e não há item avulso; a cozinha recebe papel; impressora térmica de 58mm; hospedagem no EasyPanel.
+Já respondidas: preço igual ao do delivery; sem 10%, couvert ou desconto por enquanto; uma forma de pagamento por comanda; observação em todos os itens; maionese não é cobrada e não há item avulso; a cozinha recebe papel; impressora térmica de 58mm; hospedagem no EasyPanel.
 
 Nenhuma das que faltam trava a Etapa 1: no MongoDB, campo opcional novo não exige migração.
 
@@ -492,7 +498,8 @@ Nenhuma das que faltam trava a Etapa 1: no MongoDB, campo opcional novo não exi
 | A impressora fica ligada no notebook do caixa? | Sim, instalada no Windows | Se for Bluetooth no celular, muda a forma de imprimir, e preciso saber antes da Etapa 4 |
 | A bebida deve sair na via da cozinha? | Sim, sai tudo | Muda uma função em `regras.js` |
 | Se o cliente desiste de um item já enviado, basta o garçom avisar a cozinha? | Sim | A próxima via pode trazer "CANCELADO: 1x Space Bacon" |
-| Bebida, porção e pastel aceitam observação ("sem gelo", "sem sal")? Agora ela sairia no papel da cozinha | Não, igual ao site | Muda uma função em `regras.js` |
+| O Space Dog (só salsicha) deve pedir ponto da carne? | Sim, porque está na categoria Space, igual ao site | Muda a regra em `regras.js`; preciso saber se é só ele |
+| A loja fecha comanda depois da meia-noite? Uma fechada às 00:30 conta em que dia? | No dia seguinte | Muda o cálculo do dia em `lerHistorico()` |
 | Quais formas de pagamento aceita? | Dinheiro, PIX, débito e crédito | Só muda a lista |
 | Precisa trocar de mesa ou juntar mesas? | Não | Rota nova; trocar de mesa já cabe no schema |
 | Quem pode fechar, remover item e desativar mesa? | Qualquer usuário logado | Campo de permissão no usuário |

@@ -4,6 +4,12 @@ import { config } from './config.js';
 
 export const prisma = new PrismaClient({ datasourceUrl: config.databaseUrl });
 
+// O texto tem o formato de um id do MongoDB? Confira antes de buscar com um id que veio de fora:
+// com "abc", o Prisma lança um erro, e a resposta seria "algo deu errado" em vez de "não existe".
+export function ehId(texto) {
+  return typeof texto === 'string' && /^[0-9a-f]{24}$/.test(texto);
+}
+
 // Primeiro passo do servidor e dos scripts. Se o banco não responde, explica e para.
 export async function conectar() {
   console.log('Conectando ao banco de dados...');

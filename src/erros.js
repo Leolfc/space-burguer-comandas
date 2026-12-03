@@ -1,10 +1,12 @@
 // Erro que vira resposta para a tela, com o status HTTP certo.
-// Uso: throw new ErroHttp(409, 'MESA_OCUPADA', 'Esta mesa já tem uma comanda aberta.');
+// Uso: throw new ErroHttp(409, 'MESA_OCUPADA', 'Esta mesa já tem uma comanda aberta.', { comandaId });
+// O último é opcional: dados que a tela precisa para reagir ao erro.
 export class ErroHttp extends Error {
-  constructor(status, codigo, mensagem) {
+  constructor(status, codigo, mensagem, dados = {}) {
     super(mensagem);
     this.status = status;
     this.codigo = codigo;
+    this.dados = dados;
   }
 }
 
@@ -14,7 +16,7 @@ export function responderErro(erro, req, res, next) {
   if (res.headersSent) return next(erro);
 
   if (erro instanceof ErroHttp) {
-    return res.status(erro.status).json({ erro: erro.message, codigo: erro.codigo });
+    return res.status(erro.status).json({ erro: erro.message, codigo: erro.codigo, ...erro.dados });
   }
 
   // JSON quebrado ou grande demais: quem errou foi o pedido, não o servidor.

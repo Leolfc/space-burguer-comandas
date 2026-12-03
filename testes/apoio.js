@@ -1,8 +1,10 @@
 // Ferramentas usadas por todos os testes.
+import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { prisma } from '../src/prisma.js';
+import { criarUsuario } from '../src/servicos/usuarios.js';
 
 // Trava de segurança: os testes apagam tudo, então só rodam no banco temporário.
 if (!process.env.DATABASE_URL?.startsWith('mongodb://127.0.0.1:')) {
@@ -11,9 +13,13 @@ if (!process.env.DATABASE_URL?.startsWith('mongodb://127.0.0.1:')) {
 
 export { prisma };
 
-export async function limparBanco() {
+export async function limparMesas() {
   await prisma.comanda.deleteMany();
   await prisma.mesa.deleteMany();
+}
+
+export async function limparBanco() {
+  await limparMesas();
   await prisma.usuario.deleteMany();
   await prisma.$runCommandRaw({ delete: 'sessoes', deletes: [{ q: {}, limit: 0 }] });
 }
@@ -112,4 +118,81 @@ export class Aparelho {
   entrar(login, senha) {
     return this.pedir('POST', '/login', { login, senha });
   }
+}
+
+// O cardápio dos testes de mesas e comandas: um item de cada tipo, um esgotado e dois adicionais.
+const cardapioDaLoja = () => ({
+  '/buscar/hamburguers': [
+    { id: 'lanche', nome: 'Space Bacon 🥓', descricao: '', categoria: ['space'], preco: 32 },
+    { id: 'combo', nome: 'Combo Casal', descricao: '', categoria: ['combo'], preco: 52 },
+    { id: 'porcao', nome: 'Batata', descricao: '', categoria: ['porcoes'], preco: 22 },
+    { id: 'pastel', nome: 'Pastel de Queijo', descricao: '', categoria: ['pasteis'], preco: 12 },
+    { id: 'coca', nome: 'Coca 350ml 🥤', descricao: '', categoria: ['bebidas'], preco: 7 },
+    { id: 'esgotado', nome: 'Space Salada', descricao: '', categoria: ['space'], preco: 19.9, indisponivel: true },
+  ],
+  '/categorias': [{ id: 'c1', valor: 'pasteis', label: 'Pastéis' }],
+  '/adicionais': [
+    { id: 'bacon', nome: 'Bacon 🥓', preco: 9, ativo: true },
+    { id: 'queijo', nome: 'Queijo', preco: 4.5, ativo: true },
+  ],
+});
+
+// O que a tela manda ao lançar, sem o linhaId.
+export const LANCHE = { itemId: 'lanche', quantidade: 1, adicionais: [], pontoCarne: 'AO_PONTO', observacao: null };
+export const COCA = { itemId: 'coca', quantidade: 1, adicionais: [], pontoCarne: null, observacao: null };
+
+// A loja pronta para trabalhar: site de mentira, servidor ligado, a Ana no celular e o caixa no notebook.
+export async function abrirLoja() {
+  await limparBanco();
+  const site = await ligarSiteDeMentira(cardapioDaLoja());
+  const servidor = await ligarServidor({ SITE_PRINCIPAL_URL: site.endereco });
+
+  async function entrarComo(nome, login) {
+    await criarUsuario({ nome, login, senha: 'senha-de-teste' });
+    const aparelho = new Aparelho(servidor);
+    await aparelho.entrar(login, 'senha-de-teste');
+    return aparelho;
+  }
+
+  return {
+    servidor,
+    ana: await entrarComo('Ana', 'ana'),
+    caixa: await entrarComo('Caixa', 'caixa'),
+
+    // Cria a mesa e abre a comanda dela, pela Ana.
+    async abrirMesa(numero) {
+      const mesa = await prisma.mesa.create({ data: { numero } });
+      const { status, dados } = await this.ana.pedir('POST', '/comandas', { mesaId: mesa.id });
+      assert.equal(status, 201);
+      return dados;
+    },
+
+    // Lança um item que tem que dar certo e devolve a comanda. Ex.: lancar(comanda, 'l1', LANCHE)
+    async lancar(comanda, linhaId, item) {
+      const { status, dados } = await this.ana.pedir('POST', `/comandas/${comanda.id}/itens`, { linhaId, ...item });
+      assert.equal(status, 201, dados.erro);
+      return dados;
+    },
+
+    // Muda o site e continua num servidor recém-ligado, que ainda não tem cópia do cardápio.
+    // É como esperar os 60 segundos da cópia vencer. O login continua valendo.
+    async comSiteMudado(mudar, teste) {
+      mudar(site);
+      try {
+        await comServidorProprio({ SITE_PRINCIPAL_URL: site.endereco }, async (outro) => {
+          const aparelho = new Aparelho(outro);
+          aparelho.cookie = this.ana.cookie;
+          await teste(aparelho);
+        });
+      } finally {
+        Object.assign(site, { respostas: cardapioDaLoja(), foraDoAr: false });
+      }
+    },
+
+    async fechar() {
+      await servidor.desligar();
+      site.desligar();
+      await prisma.$disconnect();
+    },
+  };
 }

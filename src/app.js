@@ -8,6 +8,8 @@ import { ErroHttp, responderErro } from './erros.js';
 import { exigirLogin } from './middlewares/exigir-login.js';
 import { rotaDeLogin, rotasDeSessao } from './rotas/autenticacao.js';
 import { rotasDoCardapio } from './rotas/cardapio.js';
+import { rotasDasComandas } from './rotas/comandas.js';
+import { rotasDasMesas } from './rotas/mesas.js';
 
 const DOZE_HORAS = 12 * 60 * 60; // em segundos: um turno
 
@@ -44,6 +46,8 @@ export function criarApp() {
   app.use('/api', exigirLogin); // DAQUI PARA BAIXO, SÓ COM LOGIN. Rota nova entra depois desta linha.
   app.use('/api', rotasDeSessao);
   app.use('/api', rotasDoCardapio);
+  app.use('/api', rotasDasMesas);
+  app.use('/api', rotasDasComandas);
 
   app.use('/api', () => {
     throw new ErroHttp(404, 'ROTA_INEXISTENTE', 'Este endereço não existe.');

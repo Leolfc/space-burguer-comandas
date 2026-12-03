@@ -17,13 +17,9 @@ function ehCategoriaDePastel(categoria) {
   return /(^|-)paste[li]/.test(categoria);
 }
 
-// Hoje as três respostas são iguais. São três funções porque uma pode mudar sem as outras:
-// se a bebida passar a aceitar "sem gelo", só muda aceitaObservacao.
+// Hoje as duas respostas são iguais. São duas funções porque uma pode mudar sem a outra.
+// Observação não tem função: no salão todo item aceita, e ela é sempre opcional.
 export function aceitaAdicionais(tipo) {
-  return tipo === 'HAMBURGUER' || tipo === 'COMBO';
-}
-
-export function aceitaObservacao(tipo) {
   return tipo === 'HAMBURGUER' || tipo === 'COMBO';
 }
 
@@ -31,8 +27,14 @@ export function exigePontoDaCarne(tipo) {
   return tipo === 'HAMBURGUER' || tipo === 'COMBO';
 }
 
-// Quantos de cada adicional cabem em uma unidade do item.
+// Quantos de cada adicional cabem em uma unidade do item. É o limite do site.
 export const LIMITE_POR_ADICIONAL = 4;
+
+// Os outros limites são nossos e só seguram erro de digitação. Pode mudar à vontade.
+export const LIMITE_DE_QUANTIDADE = 99;
+export const LIMITE_DA_OBSERVACAO = 200; // letras
+export const LIMITE_DO_NUMERO_DA_MESA = 999;
+export const LIMITE_DO_NOME_DA_MESA = 30; // letras
 
 // (preço + adicionais) × quantidade. Tudo em centavos inteiros, então a conta é exata.
 export function subtotalCentavos(item) {
@@ -41,4 +43,20 @@ export function subtotalCentavos(item) {
     umaUnidade += adicional.precoCentavos * adicional.quantidade;
   }
   return umaUnidade * item.quantidade;
+}
+
+// As três abaixo recebem só os itens que valem, sem os removidos.
+export function totalCentavos(itens) {
+  return itens.reduce((soma, item) => soma + subtotalCentavos(item), 0);
+}
+
+// "2x Space Bacon" são 2 unidades numa linha só.
+export function contarUnidades(itens) {
+  return itens.reduce((soma, item) => soma + item.quantidade, 0);
+}
+
+// O item ainda precisa sair numa via da cozinha? Hoje sai tudo. Se o cliente não quiser
+// bebida no papel, a mudança é aqui: acrescente && item.tipo !== 'BEBIDA'.
+export function faltaIrParaCozinha(item) {
+  return !item.viaCozinha;
 }

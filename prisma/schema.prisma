@@ -22,8 +22,8 @@ enum FormaPagamento {
   CARTAO_CREDITO
 }
 
-// Mesma classificação do site. Só HAMBURGUER e COMBO aceitam
-// adicionais e observação, e exigem ponto da carne.
+// Mesma classificação do site. Só HAMBURGUER e COMBO aceitam adicionais
+// e exigem ponto da carne. Observação, opcional, vale para todos.
 enum TipoItem {
   HAMBURGUER
   COMBO

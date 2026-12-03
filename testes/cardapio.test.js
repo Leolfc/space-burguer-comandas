@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, mock, test } from 'node:test';
-import {
-  aceitaAdicionais,
-  aceitaObservacao,
-  exigePontoDaCarne,
-  subtotalCentavos,
-  tipoDoItem,
-} from '../compartilhado/regras.js';
+import { aceitaAdicionais, exigePontoDaCarne, subtotalCentavos, tipoDoItem } from '../compartilhado/regras.js';
 import { config } from '../src/config.js';
 import { lerCardapio, montarCardapio } from '../src/servicos/cardapio.js';
 import { criarUsuario } from '../src/servicos/usuarios.js';
@@ -51,8 +45,9 @@ test('categoria desconhecida vira hambúrguer, igual ao site', () => {
   assert.equal(tipoDoItem(['sucos']), 'HAMBURGUER');
 });
 
-test('só hambúrguer e combo têm ponto da carne, adicionais e observação', () => {
-  for (const regra of [exigePontoDaCarne, aceitaAdicionais, aceitaObservacao]) {
+// A observação vale para todos os tipos. Quem confere isso é comandas.test.js.
+test('só hambúrguer e combo têm ponto da carne e adicionais', () => {
+  for (const regra of [exigePontoDaCarne, aceitaAdicionais]) {
     assert.deepEqual(['HAMBURGUER', 'COMBO', 'PORCAO', 'PASTEL', 'BEBIDA'].filter(regra), ['HAMBURGUER', 'COMBO']);
   }
 });
