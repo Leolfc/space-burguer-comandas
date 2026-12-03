@@ -17,6 +17,7 @@ const ambiente = {
   NODE_ENV: 'test',
   TZ: 'UTC', // o horário do servidor no EasyPanel, para erro de fuso aparecer aqui
   DATABASE_URL: banco.getUri('comandas_teste'),
+  SITE_PRINCIPAL_URL: 'http://127.0.0.1:1', // ninguém responde aqui; cada teste liga o seu site de mentira
   SESSION_SECRET: 'segredo de mentira, usado somente nos testes',
   PORT: '0', // 0 = qualquer porta livre
 };

@@ -1,5 +1,7 @@
 // Ferramentas usadas por todos os testes.
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { prisma } from '../src/prisma.js';
 
 // Trava de segurança: os testes apagam tudo, então só rodam no banco temporário.
@@ -61,6 +63,29 @@ export async function comServidorProprio(ambiente, teste) {
   } finally {
     await servidor.desligar();
   }
+}
+
+// Finge ser o site de delivery. O teste muda "respostas", "foraDoAr" e "mudo" quando quiser,
+// e "pedidos" guarda tudo o que chegou, como "GET /categorias".
+export async function ligarSiteDeMentira(respostas) {
+  const site = { respostas, pedidos: [], foraDoAr: false, mudo: false };
+
+  const servidor = createServer((req, res) => {
+    const caminho = req.url.split('?')[0];
+    site.pedidos.push(`${req.method} ${caminho}`);
+    if (site.mudo) return; // aceita a conexão e nunca responde
+    if (site.foraDoAr) res.statusCode = 500;
+    res.end(JSON.stringify(site.respostas[caminho]));
+  });
+  servidor.listen(0, '127.0.0.1');
+  await once(servidor, 'listening');
+
+  site.endereco = `http://127.0.0.1:${servidor.address().port}`;
+  site.desligar = () => {
+    servidor.close();
+    servidor.closeAllConnections();
+  };
+  return site;
 }
 
 // Um celular ou notebook: guarda o cookie entre um pedido e outro, como o navegador faz.

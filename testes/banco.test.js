@@ -64,6 +64,15 @@ test('configuração errada mostra o nome da variável, nunca o valor', async ()
   assert.equal(segredoCurto.codigo, 1);
   assert.match(segredoCurto.tela, /SESSION_SECRET precisa de pelo menos 32/);
   assert.doesNotMatch(segredoCurto.tela, /curtinho/);
+
+  const semSite = await rodarPrograma('src/server.js', { ambiente: { SITE_PRINCIPAL_URL: '' } });
+  assert.equal(semSite.codigo, 1);
+  assert.match(semSite.tela, /falta SITE_PRINCIPAL_URL/);
+
+  const siteErrado = await rodarPrograma('src/server.js', { ambiente: { SITE_PRINCIPAL_URL: 'loja.exemplo' } });
+  assert.equal(siteErrado.codigo, 1);
+  assert.match(siteErrado.tela, /SITE_PRINCIPAL_URL precisa ser um endereço completo/);
+  assert.doesNotMatch(siteErrado.tela, /loja\.exemplo/);
 });
 
 test('banco fora do ar: explica o que conferir e não mostra a senha dele', async () => {

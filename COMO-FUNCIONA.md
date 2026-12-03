@@ -51,3 +51,50 @@ Nos pedidos seguintes, `src/middlewares/exigir-login.js` lê o cookie, descobre 
 - **Alguém esqueceu a senha:** rode `npm run criar-usuario` com o mesmo login. Ele oferece trocar.
 - **Alguém saiu da equipe:** no site do Atlas, abra a coleção `Usuario` do banco `comandas` e mude `ativo` para `false`. Vale na hora, mesmo que a pessoa esteja com o sistema aberto. Não apague o usuário.
 - Dez senhas erradas em 15 minutos travam aquele login naquele endereço de internet. Os outros continuam entrando.
+
+## Etapa 2: cardápio do site principal
+
+### O caminho do cardápio no código
+
+1. O aparelho pede `GET /api/cardapio`, e `src/rotas/cardapio.js` chama `lerCardapio()`.
+2. `src/servicos/cardapio.js` vê se a cópia guardada ainda vale. Se vale, responde com ela e acabou.
+3. Se venceu, `buscarNoSite()` faz três GETs no site: `/buscar/hamburguers` (que traz todos os itens, apesar do nome), `/categorias` e `/adicionais`.
+4. `montarCardapio()` arruma o que chegou: preço em centavos, texto sem HTML, tipo do item e endereço da foto.
+
+**Para manter:** só a função `buscarLista()` acessa o site, e ela só faz GET. O site está em produção, então nenhum outro tipo de pedido pode sair daqui. Se um dia o cardápio parar de chegar depois de uma mudança no site, comece por estas duas: os endereços em `buscarNoSite()` e os nomes dos campos em `montarCardapio()`.
+
+### A cópia de 60 segundos: muitos celulares, poucos pedidos ao site
+
+Sem ela, cada toque de cada garçom viraria pedido ao site de delivery, justo na hora em que ele mais trabalha. Com ela, o servidor busca o cardápio uma vez e responde a todos com a mesma cópia por 60 segundos. Quando vence, o primeiro que pedir dispara a busca, e quem chegar no meio espera a mesma. São no máximo 3 GETs por minuto, com 1 ou 20 aparelhos.
+
+**Para manter:** um preço ou um "indisponível" mudado no painel leva até 60 segundos para chegar ao salão. Não é defeito. Os tempos são as três constantes no começo de `src/servicos/cardapio.js`.
+
+### Site fora do ar: o salão continua com a última cópia
+
+Se o site falhar ou demorar mais de 5 segundos, o servidor responde com a última cópia boa e a marca `desatualizado: true`, que a tela vai mostrar como aviso. Ele espera 15 segundos para tentar de novo e se recupera sozinho. Se só uma das três respostas falhar, vale a cópia antiga inteira, porque um cardápio sem adicionais enganaria o garçom.
+
+**Para manter:** a cópia fica na memória do servidor. Se ele reiniciar enquanto o site está fora do ar, não há cópia, e a resposta é o erro `CARDAPIO_FORA_DO_AR` até o site voltar. Ver o erro "Não consegui buscar o cardápio" no log, de vez em quando, é normal. Vê-lo a cada 15 segundos quer dizer que o site está fora.
+
+### Dinheiro em centavos: R$ 19,90 é 1990
+
+Em JavaScript, `19.9 * 100` dá `1989.9999999999998`, e somar valores quebrados acumula esses erros. A função `paraCentavos()` arredonda uma vez, quando o preço chega do site. Dali em diante tudo é número inteiro, e a soma é exata.
+
+**Para manter:** todo campo com dinheiro termina em `Centavos`. Só divida por 100 na hora de mostrar.
+
+### `compartilhado/regras.js`: a mesma regra no servidor e na tela
+
+A tela precisa saber se o item pede ponto da carne para mostrar a pergunta. O servidor precisa saber a mesma coisa para recusar um pedido sem ponto. Se a regra estivesse escrita em dois lugares, um dia alguém mudaria só um. Por isso ela fica num arquivo que os dois lados usam.
+
+O tipo sai da categoria, na ordem do site: porção, pastel, combo, bebida, e o que sobrar é hambúrguer. A ordem importa: um item que está em "combo" e em "bebidas" é combo.
+
+**Para manter:** uma categoria nova criada no painel do site, como "Sucos", vira hambúrguer e passa a pedir ponto da carne. Para dar outro tipo a ela, acrescente uma linha em `tipoDoItem()`. Nesse arquivo não pode entrar nada que só exista em um dos lados, como banco de dados ou elementos da página.
+
+### Itens escondidos: só aparece aqui o que aparece no site
+
+O site só mostra um item se a categoria dele for uma das cinco fixas (Space, Smash, Combos, Porções e Bebidas) ou uma das criadas no painel. Se a categoria for apagada, o item some do site, mas continua vindo na resposta. Aqui ele some também. O mesmo vale para adicional desativado e para preço inválido.
+
+**Para manter:** se alguém perguntar "cadê tal lanche?", rode `npm run ver-cardapio`. No fim ele lista o que ficou escondido e o motivo. Se não houver nada escondido, essa parte nem aparece.
+
+### Limpeza do HTML
+
+Os textos do site podem trazer coisas como `<br>` e `&nbsp;`, que na nossa tela apareceriam escritas. `limparTexto()` tira. Isso é só aparência: a proteção contra código malicioso vem de as telas escreverem apenas com `textContent`, que nunca executa HTML. Não troque por `innerHTML` contando com a limpeza.

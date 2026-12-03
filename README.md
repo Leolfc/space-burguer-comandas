@@ -48,12 +48,15 @@ Precisa do [Node.js](https://nodejs.org) 24 ou mais novo.
 | `npm start` | Liga o sistema sem reiniciar sozinho (é o que o EasyPanel vai usar) |
 | `npm run seed` | Cria as mesas de 1 a 15 que faltarem. Pode repetir à vontade |
 | `npm run criar-usuario` | Cria um usuário ou troca a senha de um que já existe |
+| `npm run ver-cardapio` | Mostra o cardápio do site como o sistema o enxerga: tipo, preço e o que ficou escondido. Só lê |
 | `npm test` | Roda os testes num banco temporário, sem tocar no banco de verdade |
 | `npx prisma db push` | Leva para o banco uma mudança feita em `prisma/schema.prisma` |
 
 ## Problemas comuns
 
 **"Não consegui falar com o banco de dados".** Quase sempre é o Atlas bloqueando a sua internet, porque o endereço dela mudou. No site do Atlas, em "Network Access", libere o endereço atual.
+
+**O cardápio não aparece, ou está diferente do site.** Rode `npm run ver-cardapio`. Ele diz se o site respondeu e por que um item está escondido. Uma mudança feita no painel do site leva até 1 minuto para chegar aqui.
 
 **O Prisma mostra uma caixa sugerindo `prisma@latest`.** Ignore. Essa versão não funciona com este projeto (o motivo está no COMO-FUNCIONA).
 

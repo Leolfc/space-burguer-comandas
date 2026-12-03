@@ -12,6 +12,7 @@
     "start": "node src/server.js",
     "seed": "node scripts/seed-mesas.js",
     "criar-usuario": "node scripts/criar-usuario.js",
+    "ver-cardapio": "node scripts/ver-cardapio.js",
     "test": "node testes/rodar.js"
   },
   "dependencies": {
