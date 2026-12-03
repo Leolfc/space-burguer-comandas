@@ -5,20 +5,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Mesas - Comandas Space Burguer</title>
     <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/telas.css">
     <script type="module" src="/js/mesas.js"></script>
   </head>
   <body>
     <header class="topo">
-      <strong>Space Burguer</strong>
-      <span id="usuario"></span>
-      <button id="sair" class="secundario">Sair</button>
+      <nav>
+        <a href="/" aria-current="page">Mesas</a>
+        <a href="/historico.html">Histórico</a>
+        <a href="/gerenciar-mesas.html">Gerenciar</a>
+      </nav>
+      <div class="quem-entrou">
+        <span id="usuario"></span>
+        <button id="sair" class="secundario">Sair</button>
+      </div>
     </header>
+
+    <!-- Os dois avisos ficam vazios até o JavaScript escrever neles. Vazios, não ocupam espaço. -->
+    <p id="conexao" class="faixa" role="status">Carregando...</p>
+    <p id="aviso" class="aviso" role="status"></p>
 
     <main>
       <h1>Mesas</h1>
-   
-   
-      <p id="erro" class="erro" role="alert"></p>
+      <div id="mesas" class="grade-mesas"></div>
     </main>
   </body>
 </html>

@@ -310,10 +310,10 @@ CELULAR                          NOTEBOOK (a partir de 900px)
 │ aberta às 19:10 por Ana    │   │ (Todos)(Space)(Smash)(Combos) │ aberta às 19:10 por Ana      │
 ├────────────────────────────┤   │ (Porções)(Bebidas)            ├──────────────────────────────┤
 │ 1x Space Bacon       41,00 │   │ ┌───────┐ ┌───────┐ ┌───────┐ │ 1x Space Bacon         41,00 │
-│    + 1x Bacon              │   │ │ foto  │ │ foto  │ │ foto  │ │    + 1x Bacon                │
-│    Ao ponto. Sem cebola    │   │ │ nome  │ │ nome  │ │ nome  │ │    Ao ponto. Sem cebola      │
-│    cozinha 19:12           │   │ │ preço │ │ preço │ │ preço │ │    cozinha 19:12             │
-│ 1x Batata            22,00 │   │ └───────┘ └───────┘ └───────┘ │ 1x Batata              22,00 │
+│    + 1x Bacon              │   │ │ nome  │ │ nome  │ │ nome  │ │    + 1x Bacon                │
+│    Ao ponto. Sem cebola    │   │ │ preço │ │ preço │ │ preço │ │    Ao ponto. Sem cebola      │
+│    cozinha 19:12           │   │ └───────┘ └───────┘ └───────┘ │    cozinha 19:12             │
+│ 1x Batata            22,00 │   │                               │ 1x Batata              22,00 │
 │    cozinha 19:12           │   │                               │    cozinha 19:12             │
 │ 1x Coca 350ml         7,00 │   │                               │ 1x Coca 350ml           7,00 │
 │    falta enviar            │   │                               │    falta enviar              │
@@ -403,7 +403,7 @@ Três detalhes que testei, conferi ou vou cuidar:
 
 **9. Editar mantém o preço com que a linha nasceu.** Adicional novo entra com o preço de hoje. Aumentar a quantidade ou incluir adicional exige que ele ainda esteja disponível. Diminuir, trocar o ponto ou mudar a observação funciona até com o site principal fora do ar.
 
-**10. Cardápio: uma busca por vez.** Se o cache de 60 segundos vencer e cinco celulares pedirem juntos, todos esperam a mesma busca. Em uso normal, o servidor faz no máximo 3 GETs por minuto ao site principal, com 1 ou 20 aparelhos. Se a API falhar, uso o último cardápio, aviso na tela e espero 15 segundos para tentar de novo. O custo do cache é que preço e disponibilidade podem chegar com até 60 segundos de atraso. As fotos são baixadas do site por cada aparelho, só quando aparecem na tela.
+**10. Cardápio: uma busca por vez.** Se o cache de 60 segundos vencer e cinco celulares pedirem juntos, todos esperam a mesma busca. Em uso normal, o servidor faz no máximo 3 GETs por minuto ao site principal, com 1 ou 20 aparelhos. Se a API falhar, uso o último cardápio, aviso na tela e espero 15 segundos para tentar de novo. O custo do cache é que preço e disponibilidade podem chegar com até 60 segundos de atraso. O cardápio do salão não mostra fotos (decidido em 03/12/2026), porque as do site chegam a 7,6 MB.
 
 **11. Sessão guardada no banco.** O padrão do `express-session` guarda os logins na memória: cada reinício do servidor desloga todo mundo, e a própria documentação avisa que não serve para produção. No EasyPanel, toda atualização do sistema reinicia o servidor. O login vale 12 horas, um turno.
 
@@ -489,7 +489,7 @@ Nas Etapas 4 e 5, abro as telas em 390px e 1366px, com duas janelas ao mesmo tem
 
 ## Perguntas em aberto para o cliente
 
-Já respondidas: preço igual ao do delivery; sem 10%, couvert ou desconto por enquanto; uma forma de pagamento por comanda; observação em todos os itens; maionese não é cobrada e não há item avulso; a cozinha recebe papel; impressora térmica de 58mm; hospedagem no EasyPanel.
+Já respondidas: preço igual ao do delivery; sem 10%, couvert ou desconto por enquanto; uma forma de pagamento por comanda; a loja fecha às 23h, então a comanda conta no dia em que foi fechada; observação em todos os itens; maionese não é cobrada e não há item avulso; a cozinha recebe papel; impressora térmica de 58mm; hospedagem no EasyPanel.
 
 Nenhuma das que faltam trava a Etapa 1: no MongoDB, campo opcional novo não exige migração.
 
@@ -499,7 +499,6 @@ Nenhuma das que faltam trava a Etapa 1: no MongoDB, campo opcional novo não exi
 | A bebida deve sair na via da cozinha? | Sim, sai tudo | Muda uma função em `regras.js` |
 | Se o cliente desiste de um item já enviado, basta o garçom avisar a cozinha? | Sim | A próxima via pode trazer "CANCELADO: 1x Space Bacon" |
 | O Space Dog (só salsicha) deve pedir ponto da carne? | Sim, porque está na categoria Space, igual ao site | Muda a regra em `regras.js`; preciso saber se é só ele |
-| A loja fecha comanda depois da meia-noite? Uma fechada às 00:30 conta em que dia? | No dia seguinte | Muda o cálculo do dia em `lerHistorico()` |
 | Quais formas de pagamento aceita? | Dinheiro, PIX, débito e crédito | Só muda a lista |
 | Precisa trocar de mesa ou juntar mesas? | Não | Rota nova; trocar de mesa já cabe no schema |
 | Quem pode fechar, remover item e desativar mesa? | Qualquer usuário logado | Campo de permissão no usuário |

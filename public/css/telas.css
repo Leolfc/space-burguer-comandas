@@ -1,0 +1,681 @@
+/* O visual das telas internas. O CSS normal é o do celular.
+   O que muda no notebook está em @media (min-width: 900px), junto da parte que ele muda. */
+
+:root {
+  --verde: #1d6b3a;
+  --verde-claro: #e3f3e8;
+  --laranja-claro: #fdeae3;
+  --alerta: #8a4b00; /* "falta enviar" */
+  --alerta-claro: #fff1d6;
+}
+
+.estreita {
+  max-width: 640px;
+}
+
+.fraco {
+  color: var(--texto-fraco);
+  font-weight: normal;
+}
+
+.pendente {
+  color: var(--alerta);
+  font-weight: 600;
+}
+
+.pendente:empty {
+  display: none;
+}
+
+/* ---------- Avisos ---------- */
+
+/* Faixa do alto: "Sem conexão. Dados das 20:31." Fica à vista mesmo rolando a página. */
+.faixa {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--alerta-claro);
+  color: var(--alerta);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Aviso rápido, que some sozinho. Fica embaixo para não cobrir a busca, que é o próximo toque do garçom. */
+.aviso {
+  position: fixed;
+  z-index: 3;
+  bottom: 88px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 12px 20px;
+  border-radius: 8px;
+  background: var(--texto);
+  color: #fff;
+  text-align: center;
+  transform: translateX(-50%); /* com left: 50%, centraliza sem saber a largura */
+  pointer-events: none; /* o toque passa por ele e acerta o que está atrás */
+}
+
+.faixa:empty,
+.aviso:empty {
+  display: none;
+}
+
+/* ---------- Mesas ---------- */
+
+.grade-mesas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+
+@media (min-width: 900px) {
+  /* Quantas couberem, com pelo menos 170px cada. */
+  .grade-mesas {
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 12px;
+  }
+}
+
+.mesa {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0; /* deixa a coluna ficar mais estreita que um nome comprido */
+  min-height: 124px;
+  padding: 10px;
+  border: 1px solid var(--borda);
+  border-top-width: 6px;
+  border-radius: 10px;
+  color: var(--texto);
+  font-size: 0.875rem;
+  font-weight: normal;
+  line-height: 1.35;
+  text-align: left;
+  text-decoration: none;
+}
+
+/* A cor ajuda a achar, mas o texto "Livre" ou "Aberta" também diz. */
+.mesa.livre {
+  border-top-color: var(--verde);
+  background: var(--papel);
+}
+
+.mesa.aberta {
+  border-color: var(--laranja);
+  background: var(--laranja-claro);
+}
+
+.mesa-numero {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.mesa-nome {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis; /* "Varanda do fu..." */
+  white-space: nowrap;
+}
+
+.mesa strong {
+  font-size: 1rem;
+}
+
+/* ---------- Linhas de item e listas ---------- */
+
+.lista,
+.itens,
+.pratos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Nome à esquerda, valor à direita, e os detalhes embaixo.
+   A mesma linha serve para o item da comanda e para a comanda do histórico. */
+.item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+  width: 100%;
+  padding: 10px 16px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--borda);
+  background: var(--papel);
+  color: var(--texto);
+  font-weight: normal;
+  text-align: left;
+  text-decoration: none;
+}
+
+.item-nome {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere; /* quebra até uma palavra que não cabe na linha */
+}
+
+.item-detalhe {
+  grid-column: 1 / -1; /* da primeira à última coluna */
+  padding-left: 1.5em;
+  color: var(--texto-fraco);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.item-detalhe.pendente {
+  color: var(--alerta);
+}
+
+.item-detalhe.enviado {
+  color: var(--verde);
+}
+
+.vazio {
+  padding: 24px 16px;
+  color: var(--texto-fraco);
+  text-align: center;
+}
+
+.linha-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+}
+
+.linha-total strong {
+  font-size: 1.375rem;
+}
+
+.lista {
+  border-top: 1px solid var(--borda);
+}
+
+/* ---------- Comanda ---------- */
+
+.comanda {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh; /* a altura visível da tela, já sem a barra do navegador do celular */
+  padding: 0;
+  background: var(--papel);
+}
+
+.comanda-topo {
+  padding: 4px 16px 12px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.comanda-topo a {
+  display: inline-block;
+  margin-right: 16px;
+  padding: 10px 0;
+  color: var(--laranja-escuro);
+}
+
+.comanda-topo p {
+  margin: 4px 0 0;
+  color: var(--texto-fraco);
+}
+
+/* A lista rola, e o total e os botões ficam presos embaixo, perto do polegar. */
+.comanda-rodape {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto; /* com poucos itens, empurra o rodapé até o fim da tela */
+  padding: 12px 16px;
+  border-top: 1px solid var(--borda);
+  background: var(--papel);
+}
+
+.comanda-rodape .pendente {
+  margin: 0 0 8px;
+}
+
+.acoes {
+  display: grid;
+  gap: 8px;
+}
+
+/* ---------- Cardápio ---------- */
+
+.cardapio {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* No celular aparece uma parte por vez. :target é o elemento cujo id está no fim do endereço.
+   Com /comanda.html?id=1#cardapio, o cardápio é o alvo: ele aparece e a comanda, sua irmã
+   seguinte, some. O botão "voltar" do celular tira o #cardapio do endereço e desfaz. */
+@media (max-width: 899.98px) {
+  .cardapio:not(:target) {
+    display: none;
+  }
+
+  .cardapio:target + .comanda {
+    display: none;
+  }
+}
+
+.cardapio-topo {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 12px 16px 0;
+  background: var(--fundo);
+}
+
+.cardapio-topo input {
+  margin-bottom: 8px;
+}
+
+/* Uma linha só, que rola para o lado quando há muitas categorias. */
+.categorias {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 4px 16px 12px;
+  overflow-x: auto;
+}
+
+.categoria {
+  flex-shrink: 0;
+  border: 1px solid var(--borda);
+  border-radius: 24px;
+  background: var(--papel);
+  color: var(--texto);
+}
+
+.categoria[aria-pressed='true'] {
+  border-color: var(--laranja);
+  background: var(--laranja);
+  color: #fff;
+}
+
+.cardapio > p {
+  margin: 0;
+  padding: 8px 16px;
+}
+
+.prato {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 16px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--borda);
+  background: var(--papel);
+  color: var(--texto);
+  font-weight: normal;
+  text-align: left;
+}
+
+.prato span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.prato strong {
+  flex-shrink: 0;
+}
+
+.prato:disabled {
+  background: var(--fundo);
+}
+
+.cardapio-rodape {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 12px 16px;
+  border-top: 1px solid var(--borda);
+  background: var(--papel);
+}
+
+.cardapio-rodape button {
+  width: 100%;
+}
+
+/* ---------- Comanda e cardápio lado a lado, no notebook ---------- */
+
+@media (min-width: 900px) {
+  .colunas {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    align-items: start;
+  }
+
+  /* A comanda fica parada, com a altura da tela, enquanto o cardápio rola. Só a lista dela rola. */
+  .comanda {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: 100dvh;
+    border-left: 1px solid var(--borda);
+  }
+
+  .itens {
+    overflow-y: auto;
+  }
+
+  /* Comanda encerrada: o cardápio não existe mais, e ela fica sozinha no meio. */
+  .comanda:only-child {
+    grid-column: 1 / -1;
+    max-width: 640px;
+    border-right: 1px solid var(--borda);
+  }
+
+  .pratos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    padding: 4px 16px 16px;
+  }
+
+  .prato {
+    flex-direction: column;
+    align-items: flex-start;
+    height: 100%;
+    min-height: 88px;
+    padding: 12px;
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+  }
+
+  /* Só fazem sentido quando aparece uma parte por vez. */
+  .cardapio-rodape,
+  #adicionar {
+    display: none;
+  }
+}
+
+/* ---------- Janelas ---------- */
+
+dialog {
+  width: min(520px, 100% - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--papel);
+  color: var(--texto);
+  overscroll-behavior: contain; /* chegar ao fim da janela não rola a página de trás */
+}
+
+/* O fundo escuro, que o navegador cria sozinho. */
+dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+dialog form {
+  padding: 16px 16px 0;
+}
+
+dialog h2 {
+  margin: 0 0 4px;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+dialog p {
+  margin: 0 0 12px;
+}
+
+fieldset {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  min-width: 0; /* o padrão do navegador não deixa o fieldset encolher */
+}
+
+legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.confirmacao form {
+  padding-top: 24px;
+}
+
+.confirmacao p {
+  overflow-wrap: anywhere;
+}
+
+/* Botões lado a lado, com a mesma largura. */
+.botoes {
+  display: flex;
+  gap: 8px;
+}
+
+.botoes button {
+  flex: 1;
+  padding: 0 8px;
+}
+
+.confirmacao .botoes {
+  padding-bottom: 16px;
+}
+
+/* Numa janela comprida, os botões continuam à vista. */
+.janela-rodape {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -16px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--borda);
+  background: var(--papel);
+}
+
+#item-salvar {
+  flex: 2;
+}
+
+button.perigo {
+  color: var(--perigo);
+}
+
+/* − 2 + */
+.linha-contador {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+/* A da quantidade, que fica solta no formulário. As dos adicionais ficam dentro de um fieldset. */
+form > .linha-contador {
+  margin-bottom: 12px;
+}
+
+.linha-contador small {
+  display: block; /* o preço sempre embaixo do nome */
+  color: var(--texto-fraco);
+}
+
+.contador {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.contador button {
+  width: 48px;
+  padding: 0;
+  font-size: 1.25rem;
+}
+
+.contador output {
+  min-width: 40px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Botões de escolher um só. O radio de verdade continua ali, transparente e por cima de tudo:
+   recebe o toque, funciona com o teclado e é nele que o navegador aponta se ficar vazio.
+   Com display: none, o navegador barraria o envio sem conseguir mostrar por quê. */
+.opcoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+#campo-ponto .opcoes {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.opcao {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 4px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  font-weight: normal;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.opcao input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.opcao:has(:checked) {
+  border-color: var(--laranja);
+  background: var(--laranja-claro);
+  font-weight: 600;
+}
+
+.opcao:has(:checked)::before {
+  content: '✓';
+  margin-right: 6px;
+}
+
+.opcao:has(:focus-visible) {
+  outline: 3px solid var(--laranja);
+  outline-offset: 2px;
+}
+
+#campo-observacao label {
+  margin: 0;
+}
+
+#campo-observacao textarea {
+  margin-bottom: 4px;
+}
+
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.atalhos button {
+  padding: 0 12px;
+  font-size: 0.9375rem;
+  font-weight: normal;
+}
+
+/* ---------- Passar o mouse ---------- */
+
+/* Só em aparelho com mouse. Na tela de toque, o :hover fica grudado no último lugar tocado,
+   e pareceria que o item está escolhido. */
+@media (hover: hover) {
+  .mesa.livre:hover {
+    background: var(--verde-claro);
+  }
+
+  .item:is(a, button):hover {
+    background: var(--fundo);
+  }
+
+  .categoria:not([aria-pressed='true']):hover,
+  .prato:enabled:hover {
+    background: var(--laranja-claro);
+  }
+}
+
+/* ---------- Histórico e gerenciar mesas ---------- */
+
+.estreita h1 {
+  margin-bottom: 16px;
+}
+
+.nova-mesa {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 0 8px;
+  margin-bottom: 24px;
+}
+
+.nova-mesa button {
+  grid-column: 1 / -1;
+}
+
+.editar-mesa {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--borda);
+}
+
+.editar-mesa strong,
+.editar-mesa input {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.editar-mesa small {
+  color: var(--texto-fraco);
+  font-weight: normal;
+}
+
+.desativada strong {
+  color: var(--texto-fraco);
+}
+
+@media (min-width: 900px) {
+  .nova-mesa {
+    grid-template-columns: 90px 1fr auto;
+    align-items: end;
+  }
+
+  .nova-mesa button {
+    grid-column: auto;
+    margin-bottom: 16px; /* a mesma folga que o campo tem embaixo */
+  }
+
+  .editar-mesa {
+    grid-template-columns: 110px 1fr auto 110px;
+  }
+
+  .editar-mesa strong,
+  .editar-mesa input {
+    grid-column: auto;
+  }
+}

@@ -4,15 +4,25 @@
 
 const TELA_DE_LOGIN = '/login.html';
 
+// No 4G ruim, um pedido pode ficar pendurado por minutos, com o botão travado.
+const PRAZO = 15_000; // em milissegundos
+
 export class ErroDaApi extends Error {
-  constructor(mensagem, codigo) {
+  // "dados" é a resposta inteira. Alguns erros trazem algo a mais, como o comandaId de MESA_OCUPADA.
+  constructor(mensagem, codigo, dados = {}) {
     super(mensagem);
     this.codigo = codigo;
+    this.dados = dados;
+  }
+
+  // Não chegou resposta, então não dá para saber se o servidor gravou ou não.
+  get semResposta() {
+    return this.codigo === 'SEM_CONEXAO' || this.codigo === 'SEM_RESPOSTA';
   }
 }
 
 export async function api(metodo, caminho, corpo) {
-  const pedido = { method: metodo };
+  const pedido = { method: metodo, signal: AbortSignal.timeout(PRAZO) };
   if (corpo !== undefined) {
     pedido.headers = { 'Content-Type': 'application/json' };
     pedido.body = JSON.stringify(corpo);
@@ -39,5 +49,6 @@ export async function api(metodo, caminho, corpo) {
   throw new ErroDaApi(
     dados?.erro ?? 'O servidor não respondeu direito. Tente de novo em instantes.',
     dados?.codigo ?? 'SEM_RESPOSTA',
+    dados ?? {},
   );
 }

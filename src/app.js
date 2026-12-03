@@ -33,6 +33,7 @@ export function criarApp() {
 
   // 2. Páginas, estilos e scripts. São públicos porque não têm dado nenhum: os dados vêm da API.
   app.use(express.static(path.join(import.meta.dirname, '../public')));
+  app.use('/compartilhado', express.static(path.join(import.meta.dirname, '../compartilhado'))); // as telas usam as mesmas contas
 
   // 3. API: nada fica guardado no navegador, o corpo é JSON e o cookie diz quem é a pessoa.
   app.use('/api', (req, res, next) => {

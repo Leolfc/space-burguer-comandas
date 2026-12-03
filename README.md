@@ -52,7 +52,24 @@ Precisa do [Node.js](https://nodejs.org) 24 ou mais novo.
 | `npm test` | Roda os testes num banco temporário, sem tocar no banco de verdade |
 | `npx prisma db push` | Leva para o banco uma mudança feita em `prisma/schema.prisma` |
 
+## Abrir no celular
+
+Serve para testar com o sistema rodando neste computador.
+
+1. Ligue o sistema com `npm run dev`.
+2. Conecte o celular no Wi-Fi do mesmo roteador. Não funciona no 4G nem na rede de convidados.
+3. Descubra o endereço deste computador com `ipconfig`: é o "Endereço IPv4" do "Adaptador Ethernet Ethernet". Ignore os que têm "vEthernet" no nome.
+4. No celular, abra `http://` + endereço + `:3000`, como `http://192.168.18.51:3000`. Digite o `http://`, senão alguns navegadores tentam HTTPS, que aqui não existe.
+
 ## Problemas comuns
+
+**O celular não abre o endereço.** Abra o mesmo endereço no navegador deste computador. Se aqui também não abrir, o endereço está errado ou o sistema está desligado. Se aqui abrir, confira se o celular está no Wi-Fi certo. Só então pense no firewall: no Windows deste computador já existe uma regra, "Node.js JavaScript Runtime", que libera o Node em rede marcada como "Pública". **Não mude a rede para "Particular"**, porque essa regra não vale lá. Se a regra tiver sumido, crie outra no PowerShell aberto como administrador:
+
+```powershell
+New-NetFirewallRule -DisplayName "Comandas (teste)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 3000 -RemoteAddress LocalSubnet -Profile Any
+```
+
+Ela libera só a porta 3000 e só para a sua rede. Para desfazer: `Remove-NetFirewallRule -DisplayName "Comandas (teste)"`.
 
 **"Não consegui falar com o banco de dados".** Quase sempre é o Atlas bloqueando a sua internet, porque o endereço dela mudou. No site do Atlas, em "Network Access", libere o endereço atual.
 

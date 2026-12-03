@@ -181,3 +181,115 @@ O banco guarda as horas em UTC, 3 horas à frente. Uma venda das 21h30 do dia 2 
 No site, só hambúrguer e combo têm observação. No salão, todos têm, e ela é sempre opcional, porque vai para o papel da cozinha. É ali que se anota "1 ao ponto, 1 bem passado" num combo de dois hambúrgueres, ou os acompanhamentos de uma porção.
 
 **Para manter:** o combo continua exigindo um ponto da carne. Quando os hambúrgueres são diferentes, escolha um e escreva o detalhe na observação. Os limites (99 unidades, 200 letras) estão em `regras.js` e só seguram erro de digitação.
+
+## Etapa 4: telas
+
+Esta parte é mais comprida porque é a de Front-End. Está dividida em HTML, CSS e JavaScript, e termina com a internet caindo no meio do pedido.
+
+### O caminho de um toque no código
+
+O garçom toca em "Space Bacon" e depois em "Adicionar":
+
+1. `cardapio.js` desenhou o botão do item. O toque chama `abrirParaLancar()`, em `janela-item.js`.
+2. A janela abre, cria o `linhaId` e mostra o valor, calculado por `regras.js`, o mesmo arquivo do servidor.
+3. "Adicionar" chama `lancarItem()`, em `salvar-item.js`, que usa o `api.js` para falar com o servidor.
+4. A resposta é a comanda inteira, e vai para `receber()`, em `comanda.js`.
+5. `receber()` chama `desenhar()`, e o item aparece na lista.
+
+| Arquivo em `public/js` | O que faz |
+| --- | --- |
+| `mesas.js`, `comanda.js`, `historico.js`, `gerenciar-mesas.js`, `login.js` | Um por tela. Comece sempre por eles |
+| `cardapio.js`, `janela-item.js`, `janela-fechar.js` | Partes da tela da comanda |
+| `salvar-item.js` | O lançamento que aguenta a internet cair |
+| `api.js`, `atualizar.js`, `dom.js`, `formatar.js`, `topo.js` | Ferramentas que as telas dividem |
+
+### HTML
+
+**Cada tela é um arquivo.** Assim cada uma tem endereço, e o botão "voltar" do celular funciona sem código nenhum. A comanda é `/comanda.html?id=...`, e o `?id=` diz qual.
+
+**Janela é `<dialog>`.** Com uma `<div>`, você teria que programar o fundo escuro, a tecla Esc e impedir o teclado de ir para os botões de trás. O `<dialog>`, aberto com `showModal()`, já faz tudo isso.
+
+**Botão faz, link leva.** Mesa livre é `<button>`, porque faz uma pergunta. Mesa aberta é `<a>`, porque leva a outra página. Quem usa leitor de tela ouve a diferença, e num link dá para abrir em outra aba.
+
+**O formulário confere sozinho.** O ponto da carne é um grupo de `<input type="radio" required>`. Se faltar, o navegador não envia e aponta o campo. O servidor confere de novo, porque qualquer pessoa consegue mudar o HTML da própria tela.
+
+**`hidden` e `disabled` juntos.** Uma bebida não tem ponto da carne. Só esconder o campo não basta: um campo obrigatório escondido impede o envio, e a pessoa não vê por quê. O `<fieldset disabled>` desliga de uma vez tudo o que está dentro dele.
+
+**Para manter:** dentro de um `<form>`, todo `<button>` envia o formulário, a não ser que tenha `type="button"`. Se um botão novo "recarregar a página sem motivo", é isso.
+
+### CSS
+
+**Primeiro o celular.** O CSS normal é o do celular, e `@media (min-width: 900px)` acrescenta o que muda no notebook. É o mesmo HTML nos dois.
+
+**`grid` e `flex`.** Uso `grid` quando há linhas e colunas (as mesas) e `flex` quando é uma fila só (os botões do rodapé). Nas mesas do notebook, `repeat(auto-fill, minmax(170px, 1fr))` quer dizer "quantas couberem, com pelo menos 170px", e nem precisa de outro `@media`.
+
+**O cardápio do celular abre com `:target`, sem JavaScript.** "+ Adicionar item" é um link para `#cardapio`. O endereço passa a terminar em `#cardapio`, e o seletor `:target` pega justamente o elemento com esse id. O CSS então mostra o cardápio e esconde a comanda. Como o endereço mudou, o "voltar" do celular fecha o cardápio, que é o que o garçom espera. Se fosse uma classe ligada por JavaScript, o "voltar" tiraria ele da comanda.
+
+**`position: sticky` segura o rodapé.** A lista rola, e o total e os botões continuam perto do polegar.
+
+**Cor nunca vai sozinha.** "Livre", "Aberta" e "falta enviar" estão escritos. Há quem não distinga verde de laranja, e o sol na tela apaga as cores.
+
+**Os botões de ponto e pagamento são radios de verdade.** O radio está lá, transparente, por cima do botão desenhado. Assim ele recebe o toque e funciona com o teclado. Com `display: none`, nada disso funcionaria.
+
+**O `:hover` só vale com mouse.** Na tela de toque não existe "passar por cima", e o navegador deixa o efeito grudado no último lugar tocado. Pareceria que o item está escolhido. `@media (hover: hover)` resolve.
+
+**Para manter:**
+
+- O cardápio precisa vir **antes** da comanda no HTML. O CSS `.cardapio:target + .comanda` só enxerga o irmão seguinte.
+- As cores estão no começo do `base.css` e do `telas.css`, como `var(--laranja)`. Para mudar a cor da loja, mude ali.
+- Letra de campo com menos de 16px faz o iPhone dar zoom sozinho.
+
+### JavaScript
+
+**Mudou o dado, desenha tudo de novo.** Não existe código para "acrescentar uma linha" ou "trocar o total". `desenhar()` olha a comanda e monta a tela inteira a partir dela. Parece desperdício, mas são poucas linhas, e a tela não tem como ficar com um pedaço velho. É a ideia central do React: se você aprender React depois, vai reconhecer.
+
+**Só texto, nunca HTML.** Se a tela usasse `innerHTML` e alguém escrevesse `<img src=x onerror=...>` numa observação, aquilo rodaria no notebook do caixa. A função `criar()`, em `dom.js`, só escreve texto. Um teste falha se `innerHTML` aparecer em `public/js`.
+
+**Atualização a cada 5 segundos, contados do fim da anterior.** Com `setInterval` e uma rede lenta, os pedidos se empilhariam. Em `atualizar.js`, cada busca só marca a próxima quando termina. Com a aba escondida ela para, e volta na hora quando a pessoa volta.
+
+**A tela nunca volta no tempo.** Uma busca automática sai do celular. Em seguida o garçom lança uma Coca, e a resposta do lançamento chega primeiro. Quando a resposta velha da busca chega, ela não tem a Coca. Sem cuidado, o item sumiria da tela por 5 segundos, e o garçom lançaria outro. Por isso `receber()` compara a `versao` e ignora uma comanda mais velha que a da tela.
+
+**Nenhum pedido espera para sempre.** No 4G ruim, um `fetch` pode ficar pendurado por minutos, com o botão travado. O `api.js` desiste em 15 segundos.
+
+**O filtro do cardápio só esconde.** Os itens são desenhados uma vez. Buscar e trocar de categoria só ligam e desligam o `hidden` de cada um, e por isso responde na hora. `simplificar()` tira os acentos dos dois lados, e "porcao" acha "Porção".
+
+**Para manter:**
+
+- Toda comanda que chega do servidor tem que passar por `receber()`. Se uma ação nova escrever direto na tela, ela fura a proteção da `versao`.
+- `../../compartilhado/regras.js` parece um caminho errado, mas funciona nos dois lados: no navegador, subir além da raiz do site para na raiz. Escrito assim, os testes também conseguem importar.
+- Tudo o que estiver em `public/` e em `compartilhado/` qualquer pessoa consegue ler. Nada de senha ali.
+- Precisa de Chrome 108 ou iPhone com iOS 16 (os dois de 2022), ou mais novo.
+
+### A internet cai no meio de um lançamento
+
+O garçom lança **1** Space Bacon. O servidor grava, mas a resposta se perde, e a janela diz "Não sei se o item entrou". O garçom aproveita, muda para **2** e toca de novo.
+
+O `linhaId` é o mesmo, então o servidor reconhece a linha, não duplica e devolve o que já tinha: 1. Se a tela parasse aí, o cliente pediria 2 e receberia 1.
+
+Por isso, em toda repetição, `salvar-item.js` manda dois pedidos: o lançamento e, em seguida, a edição da mesma linha com o que está na janela. Se for igual ao gravado, o servidor não muda nada. Se for diferente, corrige para 2. Quem compara é o servidor, que já sabia fazer isso. A tela não precisa de uma segunda cópia da regra.
+
+| Se, nesse meio-tempo... | A tela |
+| --- | --- |
+| o item já foi para a cozinha com 1 | Avisa que ele tinha entrado como 1 e que a mudança não foi aceita |
+| alguém removeu o item | Avisa, e não lança de novo sozinha |
+| o garçom desiste e fecha a janela | Atualiza a comanda e pede para conferir antes de lançar outro |
+
+**Para manter:** o id nasce quando a janela abre, em `abrirParaLancar()`. Ele usa `crypto.getRandomValues()` porque o `crypto.randomUUID()`, mais conhecido, só existe em página com HTTPS, e no teste pelo celular o endereço é `http://`.
+
+### Cardápio sem fotos
+
+As fotos do site são pesadas: numa amostra de 5, uma tinha 7,6 MB. No 4G do garçom, só ela levaria uns 6 segundos. O CSS não ajuda, porque `width: 64px` muda o tamanho na tela, mas o arquivo baixado é o mesmo. Como o garçom conhece o cardápio, ficou só nome e preço, e a descrição aparece na janela do item.
+
+**Para manter:** a API continua mandando `imagemUrl`. Se um dia quiserem fotos, o caminho é o nosso servidor fazer miniaturas, e não usar as originais.
+
+### Para aprender mexendo
+
+Com o sistema aberto no Chrome, aperte F12:
+
+| Onde | O que fazer | O que você vai ver |
+| --- | --- | --- |
+| Ícone de celular, no alto do painel | Trocar entre 390px e 1366px | O `@media` mudando o desenho |
+| Elements | Abrir o cardápio no modo celular e ver o endereço | O `#cardapio` e o `:target` |
+| Network | Deixar aberto na tela das mesas | Um pedido `mesas` a cada 5 segundos |
+| Network, de "No throttling" para "Offline" | Esperar e depois voltar | A faixa "Sem conexão" aparecendo e sumindo |
+| Network, em "Slow 4G" | Lançar um item | O botão travado enquanto a resposta não chega |

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Comanda - Comandas Space Burguer</title>
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/telas.css">
+    <script type="module" src="/js/comanda.js"></script>
+  </head>
+  <body>
+    <p id="conexao" class="faixa" role="status">Carregando...</p>
+    <p id="aviso" class="aviso" role="status"></p>
+
+    <!-- Aparece quando a comanda chega. No notebook, as duas partes ficam lado a lado.
+         No celular aparece uma por vez: o cardápio, quando o endereço termina em #cardapio,
+         ou a comanda. Quem decide é o CSS, com :target, e por isso o "voltar" do celular funciona.
+         O cardápio precisa vir antes da comanda, porque o CSS só enxerga o irmão seguinte. -->
+    <div id="colunas" class="colunas" hidden>
+      <section id="cardapio" class="cardapio" aria-label="Cardápio">
+        <div class="cardapio-topo">
+          <input id="busca" type="search" placeholder="Buscar no cardápio" aria-label="Buscar no cardápio" autocomplete="off">
+          <div id="categorias" class="categorias" role="group" aria-label="Categorias"></div>
+        </div>
+        <p id="aviso-cardapio" class="erro" role="status"></p>
+        <ul id="pratos" class="pratos"></ul>
+        <p id="nada-encontrado" hidden>Nenhum item encontrado.</p>
+        <div class="cardapio-rodape">
+          <button id="ver-comanda"></button>
+        </div>
+      </section>
+
+      <main id="comanda" class="comanda">
+        <header class="comanda-topo">
+          <a href="/">‹ Mesas</a>
+          <a id="ver-historico" hidden>Histórico do dia</a>
+          <h1 id="titulo"></h1>
+          <p id="situacao"></p>
+        </header>
+
+        <ul id="itens" class="itens"></ul>
+
+        <footer class="comanda-rodape">
+          <p class="linha-total"><span>Total</span> <strong id="total"></strong></p>
+          <p id="pendentes" class="pendente"></p>
+          <div id="acoes" class="acoes">
+            <a id="adicionar" class="botao" href="#cardapio">+ Adicionar item</a>
+            <button id="fechar" class="secundario">Fechar</button>
+            <button id="cancelar" class="secundario">Cancelar comanda</button>
+          </div>
+        </footer>
+      </main>
+    </div>
+
+    <!-- Lançar e editar item usam a mesma janela. -->
+    <dialog id="janela-item" aria-labelledby="item-nome">
+      <form id="formulario-item">
+        <h2 id="item-nome"></h2>
+        <p id="item-descricao" class="fraco"></p>
+        <p id="item-enviado" class="pendente">
+          Este item já foi para a cozinha. Só dá para diminuir ou remover. Para mudar, remova e lance de novo.
+        </p>
+
+        <div class="linha-contador">
+          <strong>Quantidade</strong>
+          <span id="item-quantidade" class="contador"></span>
+        </div>
+
+        <!-- "hidden" tira da vista, e "disabled" desliga todos os campos de dentro de uma vez.
+             Precisa dos dois: um campo obrigatório só escondido impediria o envio. -->
+        <fieldset id="campo-ponto">
+          <legend>Ponto da carne</legend>
+          <div class="opcoes">
+            <label class="opcao"><input type="radio" name="ponto" value="MAL_PASSADO" required>Mal passado</label>
+            <label class="opcao"><input type="radio" name="ponto" value="AO_PONTO">Ao ponto</label>
+            <label class="opcao"><input type="radio" name="ponto" value="BEM_PASSADO">Bem passado</label>
+          </div>
+        </fieldset>
+
+        <fieldset id="campo-adicionais">
+          <legend>Adicionais <span class="fraco">(em cada unidade)</span></legend>
+          <div id="item-adicionais"></div>
+        </fieldset>
+
+        <fieldset id="campo-observacao">
+          <legend><label for="observacao">Observação</label></legend>
+          <textarea id="observacao" rows="2"></textarea>
+          <div id="atalhos" class="atalhos">
+            <button type="button" class="secundario">Sem tomate</button>
+            <button type="button" class="secundario">Sem queijo</button>
+            <button type="button" class="secundario">Trocar cheddar por muçarela</button>
+            <button type="button" class="secundario">Sem cebola</button>
+            <button type="button" class="secundario">Sem alface</button>
+            <button type="button" class="secundario">Sem molho</button>
+          </div>
+        </fieldset>
+
+        <div class="janela-rodape">
+          <p id="item-erro" class="erro" role="alert"></p>
+          <div class="botoes">
+            <button id="item-voltar" type="button" class="secundario">Voltar</button>
+            <button id="item-remover" type="button" class="secundario perigo">Remover</button>
+            <button id="item-salvar"></button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="janela-fechar" aria-labelledby="fechar-titulo">
+      <form id="formulario-fechar">
+        <h2 id="fechar-titulo"></h2>
+        <p class="linha-total"><span>Total</span> <strong id="fechar-total"></strong></p>
+        <p id="fechar-pendentes" class="pendente"></p>
+
+        <fieldset>
+          <legend>Forma de pagamento</legend>
+          <div class="opcoes">
+            <label class="opcao"><input type="radio" name="pagamento" value="DINHEIRO" required>Dinheiro</label>
+            <label class="opcao"><input type="radio" name="pagamento" value="PIX">PIX</label>
+            <label class="opcao"><input type="radio" name="pagamento" value="CARTAO_DEBITO">Cartão de débito</label>
+            <label class="opcao"><input type="radio" name="pagamento" value="CARTAO_CREDITO">Cartão de crédito</label>
+          </div>
+        </fieldset>
+
+        <div class="janela-rodape">
+          <p id="fechar-erro" class="erro" role="alert"></p>
+          <div class="botoes">
+            <button id="fechar-voltar" type="button" class="secundario">Voltar</button>
+            <button id="fechar-confirmar">Fechar comanda</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

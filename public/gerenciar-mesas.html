@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gerenciar mesas - Comandas Space Burguer</title>
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/telas.css">
+    <script type="module" src="/js/gerenciar-mesas.js"></script>
+  </head>
+  <body>
+    <header class="topo">
+      <nav>
+        <a href="/">Mesas</a>
+        <a href="/historico.html">Histórico</a>
+        <a href="/gerenciar-mesas.html" aria-current="page">Gerenciar</a>
+      </nav>
+      <div class="quem-entrou">
+        <span id="usuario"></span>
+        <button id="sair" class="secundario">Sair</button>
+      </div>
+    </header>
+
+    <p id="aviso" class="aviso" role="status"></p>
+
+    <main class="estreita">
+      <h1>Gerenciar mesas</h1>
+
+      <form id="nova-mesa" class="nova-mesa">
+        <div>
+          <label for="numero">Número</label>
+          <input id="numero" type="number" inputmode="numeric" min="1" required>
+        </div>
+        <div>
+          <label for="nome">Nome (opcional)</label>
+          <input id="nome" placeholder="Varanda" autocomplete="off">
+        </div>
+        <button>Adicionar</button>
+      </form>
+
+      <p id="erro" class="erro" role="alert"></p>
+      <ul id="mesas" class="lista"></ul>
+    </main>
+  </body>
+</html>
