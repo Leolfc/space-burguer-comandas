@@ -6,6 +6,7 @@
     <title>Comanda - Comandas Space Burguer</title>
     <link rel="stylesheet" href="/css/base.css">
     <link rel="stylesheet" href="/css/telas.css">
+    <link rel="stylesheet" href="/css/impressao.css">
     <script type="module" src="/js/comanda.js"></script>
   </head>
   <body>
@@ -44,6 +45,13 @@
         <footer class="comanda-rodape">
           <p class="linha-total"><span>Total</span> <strong id="total"></strong></p>
           <p id="pendentes" class="pendente"></p>
+          <!-- Só aparece no aparelho com "Este aparelho imprime" ligado, em Gerenciar.
+               Fica fora do #acoes porque a comanda fechada também imprime. -->
+          <div id="impressao" class="lado-a-lado" hidden>
+            <button id="via-cozinha"></button>
+            <button id="reimprimir" class="secundario"></button>
+            <button id="comanda-caixa" class="secundario">Comanda do caixa</button>
+          </div>
           <div id="acoes" class="acoes">
             <a id="adicionar" class="botao" href="#cardapio">+ Adicionar item</a>
             <button id="fechar" class="secundario">Fechar</button>
@@ -132,5 +140,9 @@
         </div>
       </form>
     </dialog>
+
+    <!-- O papel da impressora. Na tela fica invisível. Na impressão, o impressao.css esconde todo
+         o resto do <body> e mostra só ele. Quem preenche é o JavaScript, na hora de imprimir. -->
+    <section id="recibo"></section>
   </body>
 </html>

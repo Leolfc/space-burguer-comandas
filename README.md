@@ -63,7 +63,24 @@ Serve para testar com o sistema rodando neste computador.
 
 O 3001 é a porta, que vem do `PORT` no `.env`. Se você mudar lá, troque também nos endereços e comandos desta página.
 
+## Preparar o celular que imprime
+
+Precisa de um Android com o Chrome, o app RawBT instalado e a impressora Bluetooth já funcionando nele. Se a página de teste do RawBT sai, o resto é aqui.
+
+1. Nas configurações do Android, procure por "Impressão" e confira se o serviço do RawBT está ligado.
+2. Abra o sistema no Chrome, entre, vá em **Gerenciar** e, no fim da página, ligue **"Este aparelho imprime"**. É uma vez só, e vale só para esse celular.
+3. Abra uma comanda com itens e toque em **"Comanda do caixa"**. Ela não marca nada, então é boa para testar.
+4. Na janela de impressão do Android, escolha o RawBT e o papel de 58mm. Nas próximas vezes ele costuma lembrar.
+
+Ligue a opção só em quem tem impressora. Se a opção sumir, o endereço do sistema mudou ou os dados do Chrome foram apagados: é só ligar de novo.
+
 ## Problemas comuns
+
+**O papel não saiu, mas os itens aparecem como enviados.** Toque em "Reimprimir". O navegador não fica sabendo se a impressora estava desligada, sem papel ou longe.
+
+**O papel saiu pequeno, cortado ou com muito espaço em branco.** A tabela "O papel saiu..." da Etapa 5 do COMO-FUNCIONA diz onde mexer em cada caso.
+
+**Os botões de imprimir não aparecem.** Falta ligar "Este aparelho imprime", em Gerenciar, neste aparelho e neste navegador.
 
 **O celular não abre o endereço.** Abra o mesmo endereço no navegador deste computador. Se aqui também não abrir, o endereço está errado ou o sistema está desligado. Se aqui abrir, confira se o celular está no Wi-Fi certo. Só então pense no firewall: no Windows deste computador já existe uma regra, "Node.js JavaScript Runtime", que libera o Node em rede marcada como "Pública". **Não mude a rede para "Particular"**, porque essa regra não vale lá. Se a regra tiver sumido, crie outra no PowerShell aberto como administrador:
 

@@ -6,8 +6,10 @@ import { atualizarSempre } from './atualizar.js';
 import { atualizarCardapio, quandoEscolher } from './cardapio.js';
 import { alertar, confirmar, criar, trocarConteudo } from './dom.js';
 import { diaDe, diaEHora, emReais, FORMAS_DE_PAGAMENTO, hora, nomeDaMesa, plural, PONTOS_DA_CARNE } from './formatar.js';
+import { esteAparelhoImprime, imprimir } from './impressao.js';
 import { abrirParaFechar, desistirDeFechar, prepararJanelaDeFechar } from './janela-fechar.js';
 import { abrirParaEditar, abrirParaLancar, prepararJanelaDoItem } from './janela-item.js';
+import { comandaDoCaixa, ultimaVia, viaDaCozinha } from './recibo.js';
 
 const comandaId = new URLSearchParams(location.search).get('id'); // /comanda.html?id=...
 const achar = (id) => document.getElementById(id);
@@ -43,8 +45,6 @@ function desenhar() {
   // No celular, com o cardápio aberto, é este botão que diz em qual mesa o garçom está lançando.
   const resumo = `${plural(contarUnidades(itens), 'item', 'itens')} · ${emReais(totalCentavos)}`;
   achar('ver-comanda').textContent = `Ver Mesa ${comanda.mesa.numero} · ${resumo}`;
-  achar('pendentes').textContent =
-    aberta && pendentes > 0 ? `${plural(pendentes, 'item falta', 'itens faltam')} ir à cozinha` : '';
 
   trocarConteudo(
     achar('itens'),
@@ -55,9 +55,32 @@ function desenhar() {
   achar('fechar').hidden = itens.length === 0;
   achar('cancelar').hidden = itens.length > 0;
   achar('acoes').hidden = !aberta;
+  desenharImpressao(aberta, pendentes);
   achar('colunas').hidden = false;
 
   if (!aberta) virarSoLeitura();
+}
+
+// Quem não tem impressora não vê botão de imprimir: tocar em "Via da cozinha" marcaria os itens
+// como enviados sem sair papel, e o pedido se perderia.
+function desenharImpressao(aberta, pendentes) {
+  const imprime = esteAparelhoImprime();
+  const via = ultimaVia(comanda);
+
+  achar('pendentes').textContent =
+    aberta && pendentes > 0 && !imprime
+      ? `${plural(pendentes, 'item falta', 'itens faltam')} ir à cozinha. Imprima no celular da impressora.`
+      : '';
+
+  achar('impressao').hidden = !imprime || comanda.itens.length === 0;
+  achar('via-cozinha').hidden = !aberta || pendentes === 0;
+  achar('via-cozinha').textContent = `Via da cozinha (${pendentes})`;
+  achar('reimprimir').hidden = !aberta || !via;
+  if (via) {
+    achar('reimprimir').replaceChildren('Reimprimir', criar('small', {}, `via ${via.numero}, ${hora(via.enviadoEm)}`));
+  }
+  // São mais botões no rodapé. Dois por linha, para não tapar a lista no celular.
+  achar('acoes').classList.toggle('lado-a-lado', imprime);
 }
 
 function descreverSituacao() {
@@ -125,6 +148,39 @@ achar('cancelar').addEventListener('click', async () => {
     alertar(erro.message);
   }
 });
+
+// Primeiro o servidor marca, depois este aparelho imprime. Na ordem contrária, dois aparelhos
+// poderiam imprimir o mesmo pedido, e a cozinha faria em dobro.
+achar('via-cozinha').addEventListener('click', async () => {
+  achar('via-cozinha').disabled = true;
+  try {
+    const marcada = await api('POST', `/comandas/${comandaId}/enviar-cozinha`);
+    receber(marcada);
+    imprimir(viaDaCozinha(marcada)); // o que o servidor marcou, e não o que estava na tela antes
+  } catch (erro) {
+    atualizacao.agora();
+    alertar(explicarEnvio(erro));
+  }
+  achar('via-cozinha').disabled = false;
+});
+
+function explicarEnvio(erro) {
+  // Pode ter marcado sem imprimir. Depois de atualizar, a tela mostra: ou os itens continuam
+  // em "falta enviar", ou aparece o "Reimprimir" da via nova.
+  if (erro.semResposta) {
+    return 'Sem resposta do servidor. Nenhum papel saiu. Se os itens aparecerem como enviados, toque em "Reimprimir". Se não, toque de novo em "Via da cozinha".';
+  }
+  if (erro.codigo === 'NADA_PARA_ENVIAR') return `${erro.message} Se o papel não saiu, toque em "Reimprimir".`;
+  return erro.message;
+}
+
+// Estes dois não falam com o servidor: imprimem o que já está na tela, até sem internet.
+achar('reimprimir').addEventListener('click', () => imprimir(viaDaCozinha(comanda, true)));
+achar('comanda-caixa').addEventListener('click', () => imprimir(comandaDoCaixa(comanda)));
+
+// Ligou "Este aparelho imprime" em Gerenciar e chegou aqui pelo "voltar": o navegador traz a página
+// congelada, como estava antes, e a comanda não mudou. Sem isto, os botões não apareceriam.
+window.addEventListener('pageshow', (evento) => evento.persisted && comanda && desenhar());
 
 // No celular, o cardápio abriu como uma página nova no endereço (#cardapio). Fechar é voltar.
 achar('ver-comanda').addEventListener('click', () => history.back());

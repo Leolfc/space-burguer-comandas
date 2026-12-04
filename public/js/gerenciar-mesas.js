@@ -1,8 +1,10 @@
 // Adicionar, mudar o nome, desativar e reativar mesas. Não existe apagar, por causa do histórico.
+// No fim da página, a opção "Este aparelho imprime".
 import './topo.js';
 import { LIMITE_DO_NOME_DA_MESA, LIMITE_DO_NUMERO_DA_MESA } from '../../compartilhado/regras.js';
 import { api } from './api.js';
 import { alertar, avisar, confirmar, criar } from './dom.js';
+import { definirSeImprime, esteAparelhoImprime } from './impressao.js';
 
 const formulario = document.querySelector('#nova-mesa');
 const campoNumero = document.querySelector('#numero');
@@ -96,3 +98,13 @@ function desenharMesa(mesa) {
   }
   return linha;
 }
+
+// ---------- Este aparelho imprime ----------
+
+// Não passa pelo servidor: é uma escolha deste aparelho, guardada nele.
+const caixaImprime = document.querySelector('#imprime');
+caixaImprime.checked = esteAparelhoImprime();
+caixaImprime.addEventListener('change', () => {
+  definirSeImprime(caixaImprime.checked);
+  avisar(caixaImprime.checked ? 'Este aparelho imprime' : 'Este aparelho não imprime mais');
+});

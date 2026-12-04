@@ -1,0 +1,140 @@
+/* O papel da impressora térmica de 58mm. Primeiro as medidas, para ajustar com o papel na mão,
+   e depois o desenho.
+
+   Aqui as medidas são de verdade: mm é milímetro, e pt é a medida de letra dos editores de texto
+   (1pt = 0,35mm). O px das telas muda de tamanho de um aparelho para outro. */
+
+:root {
+  --largura: 48mm; /* o papel tem 58mm, mas a cabeça da impressora só alcança 48 */
+
+  /* A cozinha lê de longe. */
+  --cozinha-mesa: 28pt;
+  --cozinha-item: 14pt;
+  --cozinha-detalhe: 12pt; /* ponto, adicionais, observação e número da via */
+
+  --caixa-mesa: 16pt;
+  --caixa-texto: 9pt;
+  --caixa-total: 13pt;
+}
+
+/* Na tela, o papel existe mas não aparece. */
+#recibo {
+  display: none;
+}
+
+/* Tudo daqui para baixo só vale enquanto o navegador imprime. */
+@media print {
+  /* A folha. Não tem "size" de propósito: a largura do papel é a que está configurada no RawBT.
+     Com um tamanho fixo aqui, o Chrome do Android centraliza a página e encolhe a letra se não couber. */
+  @page {
+    margin: 1mm 1.5mm;
+  }
+
+  /* Some a tela inteira, até uma janela aberta, e aparece só o papel. */
+  body > :not(#recibo) {
+    display: none;
+  }
+
+  #recibo {
+    display: block;
+  }
+
+  /* Preto puro: a térmica queima ou não queima o ponto, e cinza vira letra falhada. */
+  body {
+    width: var(--largura);
+    background: none;
+    color: #000;
+    font-family: sans-serif;
+    line-height: 1.2;
+
+    /* Parte até uma palavra maior que a linha. Se algo passasse da largura,
+       o Chrome encolheria a página inteira para caber. */
+    overflow-wrap: anywhere;
+  }
+
+  #recibo :is(p, ul) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  #recibo h1 {
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  #recibo .centro {
+    text-align: center;
+  }
+
+  /* Cada item começa com um tracejado e não é cortado ao meio se a comanda passar de uma página. */
+  #recibo li {
+    margin-top: 1.5mm;
+    padding-top: 1.5mm;
+    border-top: 0.4mm dashed #000;
+    break-inside: avoid;
+  }
+
+  /* O texto ocupa o que sobrar, e o valor só o que precisa. Nome comprido quebra dentro
+     da coluna dele, e os valores continuam alinhados à direita. */
+  #recibo .linha {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2mm;
+  }
+
+  #recibo .detalhe {
+    padding-left: 3mm;
+  }
+
+  /* ---------- Via da cozinha ---------- */
+
+  .papel-cozinha {
+    font-size: var(--cozinha-detalhe);
+    font-weight: 700;
+  }
+
+  .papel-cozinha h1 {
+    font-size: var(--cozinha-mesa);
+  }
+
+  .papel-cozinha .nome {
+    font-size: var(--cozinha-item);
+  }
+
+  /* Tudo entra 6mm, e a primeira linha volta 3mm. Assim, quando "+ 1X BACON EM CADA" quebra,
+     o resto fica alinhado com o texto, e não com o "+". */
+  #recibo .papel-cozinha .detalhe {
+    padding-left: 6mm;
+    text-indent: -3mm;
+    text-transform: uppercase; /* AO PONTO, SEM CEBOLA */
+  }
+
+  /* Moldura, e não fundo preto: o navegador só imprime fundo se uma opção estiver ligada. */
+  #recibo .papel-cozinha .moldura {
+    margin: 1mm 0 0 3mm;
+    padding: 1mm;
+    border: 0.5mm solid #000;
+    text-indent: 0;
+  }
+
+  /* ---------- Comanda do caixa ---------- */
+
+  .papel-caixa {
+    font-size: var(--caixa-texto);
+  }
+
+  .papel-caixa h1 {
+    font-size: var(--caixa-mesa);
+  }
+
+  .papel-caixa .total {
+    margin: 1.5mm 0;
+    padding: 1.5mm 0;
+    border-block: 0.4mm solid #000; /* em cima e embaixo */
+    font-size: var(--caixa-total);
+    font-weight: 700;
+    break-inside: avoid;
+  }
+}

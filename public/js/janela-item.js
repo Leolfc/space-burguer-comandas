@@ -196,7 +196,7 @@ async function salvarEdicao() {
   if (!comanda) return;
 
   tela.receber(comanda);
-  // Olha a resposta, e não a linha que estava aberta: o notebook pode ter imprimido neste meio-tempo.
+  // Olha a resposta, e não a linha que estava aberta: outro aparelho pode ter enviado à cozinha neste meio-tempo.
   const jaFoiParaCozinha = comanda.itens.find((item) => item.linhaId === linhaId)?.viaCozinha;
   if (jaFoiParaCozinha && escolhas.quantidade < linha.quantidade) {
     alertar(`Avise a cozinha: ${nome} mudou de ${linha.quantidade} para ${escolhas.quantidade}.`);

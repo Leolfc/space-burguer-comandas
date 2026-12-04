@@ -2,9 +2,9 @@
 
 ## Contexto
 
-A Space Burguer precisa anotar pedidos por mesa no salão: 15 mesas, várias abertas ao mesmo tempo, garçons no celular e um notebook no caixa. O site de delivery está em produção e não pode ser afetado. Por isso este projeto é separado, tem banco próprio e só lê o cardápio do site por três rotas públicas GET.
+A Space Burguer precisa anotar pedidos por mesa no salão: 15 mesas, várias abertas ao mesmo tempo, garçons no celular, um notebook no caixa e um celular com a impressora. O site de delivery está em produção e não pode ser afetado. Por isso este projeto é separado, tem banco próprio e só lê o cardápio do site por três rotas públicas GET.
 
-**Situação:** plano aprovado em 02/12/2026, com a via da cozinha, a impressora de 58mm e a hospedagem no EasyPanel já incluídas. As etapas são liberadas uma de cada vez.
+**Situação:** plano aprovado em 02/12/2026, com a via da cozinha, a impressora de 58mm e a hospedagem no EasyPanel já incluídas. As etapas são liberadas uma de cada vez. Em 03/12/2026 a impressora mudou: é Bluetooth e imprime de um celular Android, pelo app RawBT. As Etapas 1 a 4 estão prontas e testadas. A 5 está pronta no código e espera o teste na impressora real.
 
 ## Pontos de atenção
 
@@ -61,6 +61,7 @@ A maionese verde do site (linhas 162-163) não é cobrada no salão, então fica
 │     ├─ dom.js             cria elementos só com textContent
 │     ├─ formatar.js        dinheiro e horário
 │     ├─ recibo.js          monta os dois papéis: via da cozinha e comanda do caixa
+│     ├─ impressao.js       "Este aparelho imprime" e o envio para a impressora
 │     └─ um arquivo por tela (mesas.js, comanda.js, cardapio.js...)
 └─ testes/
 ```
@@ -298,10 +299,10 @@ Formato do cardápio:
 ## Telas
 
 - **Login** (`login.html`).
-- **Mesas** (`index.html`). Grade com 3 colunas no celular e mais no notebook. As 15 mesas cabem no celular sem rolar. A livre é neutra e diz "Livre". A aberta tem fundo laranja e mostra o total parcial e há quanto tempo está aberta. Mesa com item pendente mostra também "2 p/ cozinha": é o que avisa quem está no notebook que há pedido esperando papel. Tocar numa livre pergunta se quer abrir a comanda; tocar numa aberta entra nela. A grade mostra as mesas ativas e também qualquer desativada que ainda tenha comanda aberta, para nenhuma comanda sumir de vista.
+- **Mesas** (`index.html`). Grade com 3 colunas no celular e mais no notebook. As 15 mesas cabem no celular sem rolar. A livre é neutra e diz "Livre". A aberta tem fundo laranja e mostra o total parcial e há quanto tempo está aberta. Mesa com item pendente mostra também "2 p/ cozinha": é o que avisa quem está com o celular da impressora que há pedido esperando papel. Tocar numa livre pergunta se quer abrir a comanda; tocar numa aberta entra nela. A grade mostra as mesas ativas e também qualquer desativada que ainda tenha comanda aberta, para nenhuma comanda sumir de vista.
 - **Comanda** (`comanda.html`). No celular, a comanda ocupa a tela e o cardápio abre por cima. No notebook, os dois ficam lado a lado. O cardápio é agrupado por categoria, por preço dentro de cada grupo, com os indisponíveis no fim.
-- **Histórico** (`historico.html`). Começa no dia de hoje, lista as comandas encerradas, o total do dia e o total de cada forma de pagamento, para conferir o caixa. Tocar abre a comanda só para leitura, com o botão "Comanda do caixa".
-- **Gerenciar mesas** (`gerenciar-mesas.html`). Adicionar, mudar o nome (salvo ao sair do campo ou no Enter), desativar (com confirmação) e reativar.
+- **Histórico** (`historico.html`). Começa no dia de hoje, lista as comandas encerradas, o total do dia e o total de cada forma de pagamento, para conferir o caixa. Tocar abre a comanda só para leitura. No aparelho que imprime, ela tem o botão "Comanda do caixa".
+- **Gerenciar mesas** (`gerenciar-mesas.html`). Adicionar, mudar o nome (salvo ao sair do campo ou no Enter), desativar (com confirmação) e reativar. No fim, a opção "Este aparelho imprime".
 
 ```text
 CELULAR                          NOTEBOOK (a partir de 900px)
@@ -319,14 +320,24 @@ CELULAR                          NOTEBOOK (a partir de 900px)
 │    falta enviar            │   │                               │    falta enviar              │
 ├────────────────────────────┤   │                               ├──────────────────────────────┤
 │ Total             R$ 70,00 │   │                               │ Total               R$ 70,00 │
-│ 1 item falta ir à cozinha: │   │                               │ [    Via da cozinha (1)    ] │
-│ imprima no caixa           │   │                               │ Via 1, 19:12  [ Reimprimir ] │
-│ [    + Adicionar item    ] │   │                               │ [ Comanda do caixa ]         │
-│ [         Fechar         ] │   │                               │ [          Fechar          ] │
+│ 1 item falta ir à cozinha. │   │                               │ 1 item falta ir à cozinha.   │
+│ Imprima no celular da      │   │                               │ Imprima no celular da        │
+│ impressora.                │   │                               │ impressora.                  │
+│ [    + Adicionar item    ] │   │                               │ [          Fechar          ] │
+│ [         Fechar         ] │   │                               │                              │
 └────────────────────────────┘   └───────────────────────────────┴──────────────────────────────┘
+
+RODAPÉ NO APARELHO QUE IMPRIME
+├────────────────────────────┤
+│ Total             R$ 70,00 │
+│ [   Via da cozinha (1)   ] │   só com item pendente
+│ [Reimprimir ][Comanda    ] │   "Reimprimir" só depois da primeira via
+│ [via 1 19:12][do caixa   ] │
+│ [+ Adicionar][  Fechar   ] │
+└────────────────────────────┘
 ```
 
-**Botões de imprimir só no notebook** (aparelho com mouse ou touchpad). Num celular sem impressora, tocar em "Via da cozinha" marcaria os itens como enviados sem sair papel, e o pedido se perderia. Comanda encerrada mostra só "Comanda do caixa".
+**Botões de imprimir só em quem tem "Este aparelho imprime" ligado.** Num aparelho sem impressora, tocar em "Via da cozinha" marcaria os itens como enviados sem sair papel, e o pedido se perderia. A opção é uma caixa no fim da tela Gerenciar, ligada uma vez no celular que tem o RawBT e guardada só nele (`localStorage`). Comanda fechada mostra só "Comanda do caixa", e a cancelada, nenhum.
 
 **Fechar com item pendente:** se algum item não foi para a cozinha, a tela avisa antes, mas deixa fechar (pode ser uma Coca entregue na hora).
 
@@ -342,46 +353,49 @@ CELULAR                          NOTEBOOK (a partir de 900px)
 
 **Segurança da renderização:** as telas criam elementos só com `textContent`, e um teste automático falha se aparecer `innerHTML` em `public/js`. Um cabeçalho CSP proíbe script embutido, como segunda barreira.
 
-## Impressão (térmica de 58mm)
+## Impressão (térmica de 58mm, pelo celular)
+
+A impressora é uma mini térmica Bluetooth de 58mm, genérica ("MobilePrinter"). Ela imprime de um celular Android com o app RawBT instalado como serviço de impressão. A tela chama `window.print()`, o Android abre a janela de impressão dele e entrega o papel ao RawBT. É o caminho que o anotador antigo da loja já usava nessa mesma impressora.
 
 São dois papéis. A via da cozinha leva só os itens ainda não enviados, sem preço. A comanda do caixa é completa, com preços e total. A comanda aberta também imprime a do caixa, com o aviso "Para conferência".
 
 ```text
 VIA DA COZINHA                    COMANDA DO CAIXA
 
-         MESA 2                            SPACE BURGUER
-Via 1              19:12                       MESA 2
-------------------------          Aberta  02/12/26 19:10 Ana
-2x Space Bacon                    Fechada 02/12/26 20:45 Caixa
+       REIMPRESSÃO (se for)              SPACE BURGUER
+         MESA 2                              MESA 2
+Via 1              19:12          Para conferência (se aberta)
+------------------------          Aberta 02/12/2026 às 19:10, Ana
+2x Space Bacon                    Fechada 02/12/2026 às 20:45, Caixa
    AO PONTO                       --------------------------------
-   + 1x MOLHO AMERICAN            2x Space Bacon             64,00
-        CHEESE (EM CADA)             + 1x Molho American     16,00
-   +-------------------+                  Cheese (cada)
-   | SEM CEBOLA        |             Ponto: Ao ponto
-   +-------------------+             Obs: Sem cebola
-------------------------          1x Combo Space Duplo com   52,00
-1x Combo Space Duplo com             Batata e Refrigerante
-   Batata e Refrigerante             Ponto: Bem passado
-   BEM PASSADO                    1x Coca 350ml               7,00
-------------------------          --------------------------------
-1x Coca 350ml                     TOTAL                  R$ 139,00
+   + 1X BACON EM CADA             2x Space Bacon             64,00
+   +-------------------+             + 1x Bacon (cada)       18,00
+   | SEM CEBOLA        |             Ao ponto. Sem cebola
+   +-------------------+          --------------------------------
+------------------------          1x Coca 350ml               7,00
+1x Coca 350ml                     --------------------------------
+                                  TOTAL                   R$ 89,00
                                   Pagamento: PIX
                                        Não é documento fiscal
 ```
 
-- Um bloco próprio para o papel, invisível na tela, só preto e sem emoji.
-- **Largura:** página de 58mm com 48mm de conteúdo. Com a fonte Consolas em 2,7mm cabem 32 letras por linha (medi no arquivo da fonte). A via da cozinha usa letra maior, 24 por linha, para ler de longe, e "MESA 2" sai bem maior que o resto.
-- **Nome comprido** quebra dentro da coluna dele, e o valor fica na primeira linha. Palavra maior que a linha é partida. Nada sai do papel.
-- **Destaque** com negrito, maiúsculas e moldura. Sem fundo preto, porque ele só é impresso se uma opção do navegador estiver ligada.
+- **O papel fica dentro da própria `comanda.html`**, invisível na tela. Na impressão, o CSS esconde todo o resto e mostra só ele. Abrir outra janela, como o anotador fazia, esbarra no bloqueador de pop-up.
+- **Medidas:** `@page { margin: 1mm 1.5mm }` e 48mm de conteúdo, as que já funcionaram. Ficam no começo de `impressao.css`, para ajustar com o papel na mão.
+- **Letras:** na cozinha, mesa em 28pt, item em 14pt e detalhes em 12pt, tudo em negrito. No anotador eram 7pt, difíceis de ler de longe. Na do caixa, 9pt, com o total em 13pt.
+- **Fonte:** a sem serifa do aparelho. O Android não tem Consolas, e quem alinha os valores é o `grid`, não a largura das letras.
+- **Nome comprido** quebra dentro da coluna dele, e o valor fica na primeira linha. Palavra maior que a linha é partida. Se algo passasse da largura, o Chrome encolheria a página inteira.
+- **Comanda que passa de uma página** quebra entre dois itens, e nunca no meio de um.
+- **Destaque** com negrito, maiúsculas e moldura, só em preto. Sem fundo preto, porque ele só é impresso se uma opção do navegador estiver ligada.
 - **Mais de uma unidade:** o adicional diz "em cada", para a cozinha não pôr um só. Na comanda do caixa, o valor dele já vem multiplicado, e a coluna da direita sempre soma o total.
-- **Reimpressão** sai igual, com "REIMPRESSÃO" no topo, para a cozinha não preparar duas vezes. Se um item foi removido ou diminuído depois, sai como está agora.
-- As medidas ficam num lugar só de `impressao.css`, para ajustar na impressora real.
+- **Reimpressão** sai igual, com "REIMPRESSÃO" no topo e o número da via, para a cozinha conferir se já tem aquele papel. Se um item foi removido ou diminuído depois, sai como está agora.
 
-Três detalhes que testei, conferi ou vou cuidar:
+Três detalhes que conferi:
 
 - A forma óbvia de tirar emoji, `\p{Emoji}`, também apaga números: "Coca 350ml" vira "Coca ml". Uso `\p{Extended_Pictographic}`.
-- O CSS não aceita `@page { size: 58mm auto }`. O JavaScript mede o recibo e define a altura da página antes de imprimir.
-- A altura mínima é 60mm, porque uma página mais larga que alta pode ser impressa deitada.
+- O anotador tinha `@page { size: 58mm auto }`, que não é CSS válido. Testei no Chrome: ele descarta o `size` e obedece à margem. A largura do papel sempre veio do RawBT.
+- Por isso não há `size` nenhum, e desisti da ideia antiga de o JavaScript medir o recibo e fixar a altura da página. Pelo código-fonte do Chrome, no Android uma página de tamanho fixo é centralizada no papel e encolhida se não couber: podia sair papel em branco antes do pedido, ou letra menor justamente na comanda grande.
+
+**Por que não ESC/POS direto ao RawBT:** são os comandos próprios da impressora. Pulariam a janela do Android, mas o papel deixaria de ser feito em CSS e não daria para testar em PDF. Só vale reabrir o assunto se a letra sair borrada ou se o toque a mais atrapalhar no movimento.
 
 ## Decisões e o porquê
 
@@ -409,9 +423,11 @@ Três detalhes que testei, conferi ou vou cuidar:
 
 **12. Histórico no fuso de Brasília.** Uma comanda fechada às 21h30 fica gravada como 00h30 do dia seguinte, porque o banco usa UTC. Se o filtro ignorasse isso, as vendas depois das 21h apareceriam no dia errado.
 
-**13. Via da cozinha: primeiro marcar, depois imprimir.** O navegador não sabe se o papel saiu. Ele só avisa que a janela de impressão fechou, tendo impresso ou não. Por isso o servidor marca os itens, devolve a comanda, e a tela imprime exatamente o que foi marcado. Se dois aparelhos pedirem a via juntos, só um recebe os itens, e a cozinha não prepara em dobro. Se o papel falhar, "Reimprimir" tira a mesma via de novo.
+**13. Via da cozinha: primeiro marcar, depois imprimir.** O navegador não sabe se o papel saiu. Ele só avisa que a janela de impressão fechou, tendo impresso ou não. Por isso o servidor marca os itens, devolve a comanda, e a tela imprime exatamente o que foi marcado. Se dois aparelhos pedirem a via juntos, só um recebe os itens, e a cozinha não prepara em dobro. Se o papel falhar, "Reimprimir" tira a mesma via de novo. Com Bluetooth isso é mais provável: a impressora pode estar desligada, sem papel ou longe.
 
-**14. Item que já foi para a cozinha só pode ser diminuído ou removido.** O papel que está lá não muda sozinho. Se o cliente trocar "ao ponto" por "bem passado", o garçom remove o item e lança de novo, e o novo sai na próxima via. Para aumentar, lança outra linha. Ao diminuir ou remover, a tela lembra de avisar a cozinha. Vale também se o garçom já estava com a janela de edição aberta quando o notebook imprimiu: quem recusa é o servidor.
+**14. Item que já foi para a cozinha só pode ser diminuído ou removido.** O papel que está lá não muda sozinho. Se o cliente trocar "ao ponto" por "bem passado", o garçom remove o item e lança de novo, e o novo sai na próxima via. Para aumentar, lança outra linha. Ao diminuir ou remover, a tela lembra de avisar a cozinha. Vale também se o garçom já estava com a janela de edição aberta quando o outro aparelho imprimiu: quem recusa é o servidor.
+
+**15. "Este aparelho imprime" é do aparelho, e não da pessoa.** Quem tem a impressora é o celular, e os garçons trocam de turno. Por isso a opção fica no `localStorage` do navegador, e não no cadastro do usuário. Ela vale para um navegador e um endereço: no deploy o endereço muda, e é preciso ligar de novo. Não é segurança, é só para não aparecer botão onde não há impressora.
 
 ## Hospedagem no EasyPanel
 
@@ -422,7 +438,7 @@ O sistema vai rodar no EasyPanel, como o site principal, com o servidor sempre l
 - **Senha com pelo menos 8 caracteres**, porque a tela de login vai ficar aberta na internet.
 - **Um servidor só** (uma réplica), porque o cache do cardápio fica na memória dele.
 
-Se a internet da loja cair, os celulares continuam pelo 4G, mas o notebook precisa da internet de um celular para continuar imprimindo. Vale avisar o cliente.
+Se a internet da loja cair, os celulares continuam pelo 4G, e o da impressora também, porque a ligação com ela é por Bluetooth. Só o notebook precisa da internet de um celular. Vale avisar o cliente.
 
 ## Etapas
 
@@ -454,8 +470,8 @@ Se a internet da loja cair, os celulares continuam pelo 4G, mas o notebook preci
 
 **Etapa 5: impressão.**
 
-- Entrego a via da cozinha e a comanda do caixa em 58mm.
-- **Você testa:** "Salvar como PDF" primeiro, depois a impressora real, no notebook da loja (este computador não tem térmica instalada). Testamos também o modo do Chrome que imprime sem abrir a janela de confirmação (`--kiosk-printing`).
+- Entrego a via da cozinha e a comanda do caixa em 58mm, a opção "Este aparelho imprime" e os três botões. Nada muda no servidor nem no banco.
+- **Você testa:** "Salvar como PDF" no notebook primeiro. Depois, no celular com o RawBT e a impressora real: largura, tamanho da letra visto da cozinha, papel sobrando, cancelar e reimprimir.
 
 **Depois da Etapa 5: deploy no EasyPanel**, com um plano próprio. Vai precisar de repositório privado, variáveis no painel, liberar o endereço do servidor no Atlas e um banco limpo para a loja, porque o `comandas` vai estar cheio de comandas de teste.
 
@@ -477,6 +493,8 @@ Cenários cobertos:
 - Histórico: as quatro formas de pagamento somam o total do dia, e a cancelada não entra.
 - Cardápio em grupos: ordem das categorias, por preço, com os indisponíveis no fim.
 - "Coca 350ml 🥤" é impresso como "Coca 350ml".
+- Na comanda do caixa, a coluna da direita soma o total, com adicionais e mais de uma unidade.
+- "Para conferência" só na comanda aberta, e a forma de pagamento só na fechada.
 
 Cenários da via da cozinha:
 
@@ -485,19 +503,21 @@ Cenários da via da cozinha:
 - Um item lançado junto com o envio ou sai nessa via ou continua pendente. Nunca fica marcado sem ter saído.
 - Item enviado: trocar o ponto ou aumentar dá `ITEM_JA_ENVIADO`; diminuir e remover funcionam.
 - Item removido antes do envio não sai na via. Comanda encerrada não envia.
-- A via da cozinha não tem nenhum preço. Reimprimir não altera a comanda.
+- A via da cozinha não tem nenhum preço e leva só os itens dela.
+- Reimprimir tira a maior via, com os itens como estão agora e "REIMPRESSÃO" no topo.
 
 Nas Etapas 4 e 5, abro as telas em 390px e 1366px, com duas janelas ao mesmo tempo e com a rede caindo no meio, e confiro o PDF de 58mm, com um nome de 60 letras e uma palavra maior que a linha.
 
 ## Perguntas em aberto para o cliente
 
-Já respondidas: preço igual ao do delivery; sem 10%, couvert ou desconto por enquanto; uma forma de pagamento por comanda; a loja fecha às 23h, então a comanda conta no dia em que foi fechada; observação em todos os itens; maionese não é cobrada e não há item avulso; a cozinha recebe papel; impressora térmica de 58mm; hospedagem no EasyPanel.
+Já respondidas: preço igual ao do delivery; sem 10%, couvert ou desconto por enquanto; uma forma de pagamento por comanda; a loja fecha às 23h, então a comanda conta no dia em que foi fechada; observação em todos os itens; maionese não é cobrada e não há item avulso; a cozinha recebe papel; impressora térmica de 58mm, Bluetooth, usada por um celular Android com o RawBT; hospedagem no EasyPanel.
 
 Nenhuma das que faltam trava a Etapa 1: no MongoDB, campo opcional novo não exige migração.
 
 | Pergunta | O que assumi | Se for diferente |
 | --- | --- | --- |
-| A impressora fica ligada no notebook do caixa? | Sim, instalada no Windows | Se for Bluetooth no celular, muda a forma de imprimir, e preciso saber antes da Etapa 4 |
+| Quem fica com o celular da impressora? | Alguém que acompanha a tela de mesas | Só ele manda pedido à cozinha, e nada apita. Pode precisar de um aviso sonoro |
+| Onde fica a impressora? | Perto de quem está com o celular, e alguém leva o papel à cozinha | O Bluetooth costuma alcançar uns 10 metros, e menos com parede no meio |
 | A bebida deve sair na via da cozinha? | Sim, sai tudo | Muda uma função em `regras.js` |
 | Se o cliente desiste de um item já enviado, basta o garçom avisar a cozinha? | Sim | A próxima via pode trazer "CANCELADO: 1x Space Bacon" |
 | O Space Dog (só salsicha) deve pedir ponto da carne? | Sim, porque está na categoria Space, igual ao site | Muda a regra em `regras.js`; preciso saber se é só ele |

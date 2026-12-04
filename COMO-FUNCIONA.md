@@ -202,6 +202,7 @@ O garçom toca em "Space Bacon" e depois em "Adicionar":
 | `cardapio.js`, `janela-item.js`, `janela-fechar.js` | Partes da tela da comanda |
 | `salvar-item.js` | O lançamento que aguenta a internet cair |
 | `agrupar.js` | Separa o cardápio por categoria |
+| `recibo.js`, `impressao.js` | Os dois papéis e a impressora (Etapa 5) |
 | `api.js`, `atualizar.js`, `dom.js`, `formatar.js`, `topo.js` | Ferramentas que as telas dividem |
 
 ### HTML
@@ -334,3 +335,115 @@ Com o sistema aberto no Chrome, aperte F12:
 | Network | Deixar aberto na tela das mesas | Um pedido `mesas` a cada 5 segundos |
 | Network, de "No throttling" para "Offline" | Esperar e depois voltar | A faixa "Sem conexão" aparecendo e sumindo |
 | Network, em "Slow 4G" | Lançar um item | O botão travado enquanto a resposta não chega |
+
+## Etapa 5: impressão
+
+A impressora é uma mini térmica Bluetooth de 58mm, e quem fala com ela é o app RawBT, num celular Android. São dois papéis: a via da cozinha, só com os itens novos e sem preço, e a comanda do caixa, completa.
+
+### O caminho de um papel no código
+
+Alguém toca em "Via da cozinha":
+
+1. `comanda.js` manda `POST /api/comandas/<id>/enviar-cozinha`. O servidor marca os itens e devolve a comanda.
+2. `viaDaCozinha()`, em `recibo.js`, monta o papel com o que veio na resposta.
+3. `imprimir()`, em `impressao.js`, põe o papel na `<section id="recibo">` e chama `window.print()`.
+4. O `impressao.css` esconde a tela e mostra só o papel.
+5. O Android abre a janela de impressão dele e entrega tudo ao RawBT, que manda para a impressora.
+
+"Reimprimir" e "Comanda do caixa" começam no passo 2. Não falam com o servidor, e por isso funcionam até sem internet.
+
+### HTML: o papel já está na página, escondido
+
+O anotador antigo abria uma janela nova para imprimir, e o bloqueador de pop-up às vezes barrava. Aqui não há janela nova. A `comanda.html` tem uma `<section id="recibo">` vazia e invisível, e o JavaScript a preenche na hora.
+
+**O texto dentro do `<label>`.** A opção "Este aparelho imprime" é um `<input type="checkbox">` dentro de um `<label>`. Assim, tocar no texto também marca, e o dedo não precisa acertar o quadradinho.
+
+**Para manter:** a `<section id="recibo">` tem que ser filha direta do `<body>`. O CSS esconde todos os filhos do `<body>` menos ela. Se ela for para dentro de outra parte, some junto, e o papel sai em branco.
+
+### CSS: a mesma página, com outra roupa na impressão
+
+```css
+#recibo { display: none; }
+
+@media print {
+  @page { margin: 1mm 1.5mm; }
+  body { width: 48mm; }
+  body > :not(#recibo) { display: none; }
+  #recibo { display: block; }
+}
+```
+
+**`@media print`** você já conhece de outro jeito. `@media (min-width: 900px)` quer dizer "só em tela larga". `@media print` quer dizer "só enquanto imprime". Fora dele, o papel está escondido. Dentro, tudo se inverte: `body > :not(#recibo)` pega cada filho do `<body>` que não é o papel e esconde, até uma janela que esteja aberta.
+
+**`@page` é a folha, e `body` é o que vai nela.** O papel tem 58mm de largura, mas a cabeça da impressora só alcança 48mm. Por isso há uma margem na folha e uma largura no conteúdo.
+
+**`mm` e `pt` em vez de `px`.** Na tela, um `px` tem tamanhos diferentes em cada aparelho. No papel, queremos medidas de régua. `mm` é milímetro. `pt` é a medida de letra dos editores de texto, e 1pt é 0,35mm.
+
+| Texto | Tamanho | Na régua |
+| --- | --- | --- |
+| Anotador antigo | 7pt | 2,5mm |
+| Cozinha, nome do item | 14pt | 5mm |
+| Cozinha, "MESA 2" | 28pt | 1cm |
+| Caixa, itens | 9pt | 3mm |
+
+**Por que não há `size` no `@page`.** O anotador tinha `size: 58mm auto`. Parece certo, mas o CSS só aceita `auto` sozinho ou duas medidas. O navegador joga fora essa linha, sem avisar, e obedece ao resto. Então a largura do papel sempre veio da configuração do RawBT. É bom que seja assim: se a página tivesse tamanho fixo, o Chrome do Android a centralizaria no papel e encolheria a letra quando não coubesse.
+
+**`grid` para alinhar o preço.** `grid-template-columns: 1fr auto` quer dizer "o valor ocupa só o que precisa, e o nome fica com o resto". Um nome comprido quebra dentro da coluna dele, e os valores continuam alinhados com qualquer letra.
+
+**`overflow-wrap: anywhere`** parte até uma palavra maior que a linha. Na tela seria só feio. Na impressão, se algo passa da largura, o Chrome encolhe a página inteira para caber, e a cozinha recebe letra miúda.
+
+**`break-inside: avoid`** impede que um item seja cortado ao meio quando a comanda passa de uma página.
+
+**Só preto, sem fundo.** A térmica queima ou não queima cada ponto. Cinza vira letra falhada, e fundo só é impresso se uma opção do navegador estiver ligada. Por isso a observação se destaca com uma moldura.
+
+**Para manter:** as medidas são as variáveis no começo do `impressao.css`. Com o papel na mão:
+
+| O papel saiu... | Onde mexer |
+| --- | --- |
+| com letra pequena ou grande demais | As variáveis `--cozinha-...` e `--caixa-...` |
+| cortado do lado direito | Diminua `--largura` de 48 para 46mm |
+| todo miúdo, ou com largura errada | No RawBT e na janela de impressão do Android: o papel tem que ser de 58mm |
+| com muito papel em branco no fim | No RawBT, o tamanho do papel. Não ponha `size` no CSS |
+| com a última linha presa na impressora | No RawBT, o avanço de papel no fim. Se não houver, um `padding-bottom` em `#recibo` |
+| em branco | Veja se a `<section id="recibo">` continua filha direta do `<body>` |
+
+### JavaScript
+
+**"Este aparelho imprime" mora no `localStorage`.** É uma gaveta que o navegador guarda em cada aparelho, com pares de nome e texto. Ela continua lá depois de fechar o Chrome, e não vai para o servidor. Serve aqui porque quem tem a impressora é o celular, e não a pessoa: troca o turno, entra outro login, e a opção continua ligada.
+
+Só aparelho ligado mostra os botões. Se aparecessem em todos, alguém tocaria em "Via da cozinha" num celular sem impressora, os itens ficariam marcados como enviados, e a cozinha nunca saberia do pedido.
+
+**O papel sai da resposta do servidor, e não da tela.** Entre o toque e a resposta, um garçom pode ter lançado outro item. O servidor marcou um conjunto exato, e é esse que precisa estar no papel.
+
+**O navegador não conta se o papel saiu.** Ele só abre a janela de impressão. Cancelar, acabar o papel ou desligar a impressora dá no mesmo para ele. Por isso vale o combinado da Etapa 3, primeiro marcar e depois imprimir, e existe o "Reimprimir":
+
+| O que aconteceu | O que fazer |
+| --- | --- |
+| Cancelou, ou a impressora estava desligada | "Reimprimir" |
+| "Sem resposta do servidor" | Espere a tela atualizar. Se os itens aparecem como enviados, "Reimprimir". Se não, "Via da cozinha" de novo |
+| "Nenhum item está esperando" | Outro aparelho enviou antes, ou foi este, num toque que perdeu a resposta. Se o papel não saiu, "Reimprimir" |
+
+O papel da reimpressão diz "REIMPRESSÃO" e traz o número da via. **Combine com a cozinha:** quem recebe uma reimpressão confere se já tem aquela via. Se não tem, prepara. Se tem, joga fora.
+
+**O recibo não é apagado depois de imprimir.** No Android, o papel é montado com a janela de impressão já aberta. Se o JavaScript limpasse a `<section>` logo depois do `window.print()`, poderia sair em branco. Ele fica lá, invisível, até o próximo.
+
+**A página que volta congelada.** Quem liga a opção em Gerenciar e usa o "voltar" do celular recebe a comanda como ela estava antes, porque o navegador guarda a página pronta. O evento `pageshow`, com `persisted` verdadeiro, avisa que foi isso, e a tela se desenha de novo.
+
+**Emoji não sai.** O jeito que parece certo de encontrar emoji, `\p{Emoji}`, inclui os números, e "Coca 350ml 🥤" viraria "Coca ml". `semEmoji()` usa `\p{Extended_Pictographic}`.
+
+**Para manter:**
+
+- O `localStorage` vale para um navegador **e um endereço**. Quando o sistema for para o EasyPanel, o endereço muda, e é preciso ligar a opção de novo. Limpar os dados do Chrome também desliga.
+- A opção não é segurança. Qualquer pessoa logada pode ligá-la.
+- "Reimprimir" tira só a última via. Se duas saírem em branco seguidas, a primeira está na tela: os itens com o horário dela.
+- Para mudar o que está escrito no papel, o lugar é `recibo.js`. Para mudar o tamanho, `impressao.css`.
+- Os testes de `recibo.test.js` conferem o texto dos papéis, e não a aparência. Depois de mexer no CSS, confira num PDF.
+
+### Para aprender mexendo
+
+Dá para ver o papel na tela, sem gastar nada:
+
+1. No notebook, ligue "Este aparelho imprime", abra uma comanda e toque em "Comanda do caixa". Cancele a janela de impressão.
+2. Aperte F12, depois Ctrl+Shift+P, escreva `print` e escolha "Emulate CSS print media type".
+3. A página vira o papel. Em Elements, clique no `<body>` e mude a largura de 48mm para 30mm. Veja os nomes quebrarem e os valores continuarem alinhados.
+4. Para voltar, Ctrl+Shift+P de novo e "Do not emulate CSS media type".

@@ -278,6 +278,34 @@
   gap: 8px;
 }
 
+/* Os botões do aparelho que imprime: dividem a linha por igual. Se um some, os outros ocupam o lugar. */
+.lado-a-lado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lado-a-lado > * {
+  flex: 1;
+  padding: 0 6px;
+  line-height: 1.25;
+}
+
+/* Este não divide: pede a linha inteira, e os outros descem. */
+#via-cozinha {
+  flex-basis: 100%;
+}
+
+#impressao {
+  margin-bottom: 8px;
+}
+
+#reimprimir small {
+  display: block;
+  color: var(--texto-fraco);
+  font-weight: normal;
+}
+
 /* ---------- Cardápio ---------- */
 
 .cardapio {
@@ -726,6 +754,32 @@ form > .linha-contador {
 
 .desativada strong {
   color: var(--texto-fraco);
+}
+
+.impressora h2 {
+  margin: 32px 0 0;
+  font-size: 1.25rem;
+}
+
+/* O texto está dentro do <label>, então tocar nele também marca. A linha toda tem a altura de um botão. */
+.marcar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin: 0;
+}
+
+/* Desfaz o que o base.css manda para todo input: largura inteira e 48px de altura. */
+.marcar input {
+  width: 24px;
+  min-height: 24px;
+  margin: 0;
+  accent-color: var(--laranja); /* a cor do quadradinho marcado */
+}
+
+.marcar + p {
+  margin: 0;
 }
 
 @media (min-width: 900px) {
