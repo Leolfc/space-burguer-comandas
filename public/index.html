@@ -15,18 +15,16 @@
         <a href="/historico.html">Histórico</a>
         <a href="/gerenciar-mesas.html">Gerenciar</a>
       </nav>
-      <div class="quem-entrou">
-        <span id="usuario"></span>
-        <button id="sair" class="secundario">Sair</button>
-      </div>
+      <button id="sair" class="secundario"><span id="usuario"></span> Sair</button>
     </header>
 
     <!-- Os dois avisos ficam vazios até o JavaScript escrever neles. Vazios, não ocupam espaço. -->
     <p id="conexao" class="faixa" role="status">Carregando...</p>
     <p id="aviso" class="aviso" role="status"></p>
 
-    <main>
-      <h1>Mesas</h1>
+    <main class="tela-mesas">
+      <!-- Na vista, a aba marcada já diz "Mesas". Quem usa leitor de tela continua ouvindo o título. -->
+      <h1 class="so-leitor-de-tela">Mesas</h1>
       <div id="mesas" class="grade-mesas"></div>
     </main>
   </body>

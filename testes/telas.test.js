@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
+import { agruparPorCategoria } from '../public/js/agrupar.js';
 import { diaDe, diaEHora, emReais, hora, nomeDaMesa, plural, tempoDesde } from '../public/js/formatar.js';
 import { lancarItem } from '../public/js/salvar-item.js';
 import { abrirLoja, COCA, LANCHE, limparMesas } from './apoio.js';
@@ -86,6 +87,46 @@ test('dinheiro, tempo e nomes', () => {
   assert.deepEqual([0, 1, 2].map((n) => plural(n, 'item', 'itens')), ['0 itens', '1 item', '2 itens']);
   assert.equal(nomeDaMesa({ numero: 2, nome: null }), 'Mesa 2');
   assert.equal(nomeDaMesa({ numero: 2, nome: 'Varanda' }), 'Mesa 2 · Varanda');
+});
+
+// ---------- Cardápio em grupos ----------
+
+test('cardápio em grupos: na ordem das categorias, por preço, com os indisponíveis no fim', () => {
+  const categorias = [
+    { valor: 'space', label: 'Space' },
+    { valor: 'smash', label: 'Smash' },
+    { valor: 'combo', label: 'Combos' },
+    { valor: 'bebidas', label: 'Bebidas' },
+  ];
+  const item = (nome, precoCentavos, categoriasDoItem, indisponivel = false) => ({
+    nome,
+    precoCentavos,
+    categorias: categoriasDoItem,
+    indisponivel,
+  });
+  // Do mais barato ao mais caro e tudo misturado, como chega do servidor.
+  const itens = [
+    item('Água', 400, ['bebidas']),
+    item('Suco', 600, ['bebidas'], true),
+    item('Coca', 700, ['bebidas']),
+    item('Space Salada', 1990, ['space'], true),
+    item('Space Dog', 2200, ['space'], true),
+    item('Space Bacon', 3200, ['space']),
+    item('Space Duplo', 3900, ['space']),
+    item('Combo com Coca', 5200, ['combo', 'bebidas']),
+  ];
+
+  const grupos = agruparPorCategoria({ categorias, itens });
+  assert.deepEqual(
+    grupos.map(({ label, itens: doGrupo }) => [label, doGrupo.map(({ nome }) => nome)]),
+    [
+      ['Space', ['Space Bacon', 'Space Duplo', 'Space Salada', 'Space Dog']],
+      // Smash não tem item, então não vira um título sozinho.
+      ['Combos', ['Combo com Coca']],
+      ['Bebidas', ['Água', 'Coca', 'Combo com Coca', 'Suco']],
+    ],
+  );
+  assert.equal(itens[0].nome, 'Água', 'o cardápio que chegou não pode ser embaralhado');
 });
 
 // ---------- A internet cai no meio de um lançamento ----------

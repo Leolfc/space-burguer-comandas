@@ -93,7 +93,8 @@ button,
     background: var(--laranja-escuro);
   }
 
-  button.secundario:hover {
+  button.secundario:hover,
+  button.discreto:hover {
     background: var(--fundo);
   }
 }
@@ -107,6 +108,13 @@ button.secundario {
   border: 1px solid var(--borda);
   background: var(--papel);
   color: var(--texto);
+}
+
+/* Para o que quase nunca se usa: parece um texto, mas tem os mesmos 48px de altura para o dedo. */
+button.discreto {
+  background: none;
+  color: var(--texto-fraco);
+  font-weight: normal;
 }
 
 :focus-visible {
@@ -123,19 +131,21 @@ button.secundario {
   display: none;
 }
 
-/* Barra do alto das telas internas. Num celular estreito ou com um nome comprido,
-   o nome e o botão Sair descem juntos para outra linha. */
+/* Barra do alto das telas internas. Sempre uma linha só: os links não encolhem,
+   e quem cede o espaço que faltar é o nome da pessoa, no botão Sair. */
 .topo {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  padding: 8px;
+  justify-content: space-between; /* links numa ponta, Sair na outra */
+  gap: 8px;
+  padding: 4px 8px;
   border-bottom: 1px solid var(--borda);
   background: var(--papel);
 }
 
 .topo nav {
   display: flex;
+  flex-shrink: 0;
 }
 
 .topo nav a {
@@ -149,12 +159,37 @@ button.secundario {
   font-weight: 600;
 }
 
-.quem-entrou {
+/* No celular, o nome fica em cima da palavra "Sair", dentro do mesmo botão. */
+#sair {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  margin-left: auto; /* ocupa a sobra à esquerda, o que empurra para a direita */
+  justify-content: center;
+  min-width: 0; /* deixa o botão ficar mais estreito que o nome */
+  padding: 0 10px;
+  line-height: 1.25;
+}
+
+#usuario {
+  max-width: 100%;
+  overflow: hidden;
   color: var(--texto-fraco);
+  font-size: 0.75rem;
+  font-weight: normal;
+  text-overflow: ellipsis; /* "Maria Edua..." */
+  white-space: nowrap;
+}
+
+/* No notebook sobra largura: o nome vai para o lado, no tamanho normal. */
+@media (min-width: 900px) {
+  #sair {
+    flex-direction: row;
+    gap: 12px;
+  }
+
+  #usuario {
+    font-size: 1rem;
+  }
 }
 
 /* Tela de login */

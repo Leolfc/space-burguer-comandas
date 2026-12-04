@@ -30,7 +30,7 @@ export const config = {
   databaseUrl: DATABASE_URL,
   sitePrincipalUrl: SITE_PRINCIPAL_URL.replace(/\/+$/, ''), // sem barra no fim, para juntar com "/categorias"
   sessionSecret: SESSION_SECRET,
-  porta: PORT ? Number(PORT) : 3000,
+  porta: PORT ? Number(PORT) : 3001,
   // No EasyPanel, NODE_ENV=production. Muda duas coisas, explicadas em app.js.
   emProducao: NODE_ENV === 'production',
 };

@@ -246,7 +246,7 @@ O preço no salão é o mesmo do delivery, lido da API do site.
 | --- | --- | --- | --- |
 | `POST /api/comandas` | `{ mesaId }` | 201 comanda | 409 `MESA_OCUPADA` (traz o `comandaId` existente); 409 `MESA_DESATIVADA` |
 | `GET /api/comandas/:id` | | 200 comanda | 404 |
-| `GET /api/comandas?dia=2026-12-02` | | 200 `{ dia, totalCentavos, comandas: [{ id, mesa, status, abertaEm, encerradaEm, formaPagamento, totalCentavos }] }` | 400 data inválida |
+| `GET /api/comandas?dia=2026-12-02` | | 200 `{ dia, totalCentavos, totalPorPagamento: { DINHEIRO, PIX, CARTAO_DEBITO, CARTAO_CREDITO }, comandas: [{ id, mesa, status, abertaEm, encerradaEm, formaPagamento, totalCentavos }] }` | 400 data inválida |
 | `POST /api/comandas/:id/itens` | `{ linhaId, itemId, quantidade, adicionais: [{ adicionalId, quantidade }], pontoCarne, observacao }` | 201 comanda | 400 fere uma regra; 409 `ITEM_INDISPONIVEL`; 409 `COMANDA_ENCERRADA` |
 | `PUT /api/comandas/:id/itens/:linhaId` | `{ quantidade, adicionais, pontoCarne, observacao }` | 200 comanda | os mesmos do POST; 404 linha já removida; 409 `ITEM_JA_ENVIADO`, se o item já foi para a cozinha e o pedido não é só diminuir a quantidade |
 | `DELETE /api/comandas/:id/itens/:linhaId` | | 200 comanda, também se o item já estava removido | 409 `COMANDA_ENCERRADA`; 404 o item nunca existiu |
@@ -298,10 +298,10 @@ Formato do cardápio:
 ## Telas
 
 - **Login** (`login.html`).
-- **Mesas** (`index.html`). Grade com 3 colunas no celular e mais no notebook. Cada mesa mostra número, nome, "Livre" ou "Aberta" (texto e cor), total parcial e há quanto tempo está aberta. Mesa com item pendente mostra também "2 para a cozinha": é o que avisa quem está no notebook que há pedido esperando papel. Tocar numa livre pergunta se quer abrir a comanda; tocar numa aberta entra nela. A grade mostra as mesas ativas e também qualquer desativada que ainda tenha comanda aberta, para nenhuma comanda sumir de vista.
-- **Comanda** (`comanda.html`). No celular, a comanda ocupa a tela e o cardápio abre por cima. No notebook, os dois ficam lado a lado.
-- **Histórico** (`historico.html`). Começa no dia de hoje, lista as comandas encerradas e o total do dia. Tocar abre a comanda só para leitura, com o botão "Comanda do caixa".
-- **Gerenciar mesas** (`gerenciar-mesas.html`). Adicionar, mudar o nome, desativar e reativar.
+- **Mesas** (`index.html`). Grade com 3 colunas no celular e mais no notebook. As 15 mesas cabem no celular sem rolar. A livre é neutra e diz "Livre". A aberta tem fundo laranja e mostra o total parcial e há quanto tempo está aberta. Mesa com item pendente mostra também "2 p/ cozinha": é o que avisa quem está no notebook que há pedido esperando papel. Tocar numa livre pergunta se quer abrir a comanda; tocar numa aberta entra nela. A grade mostra as mesas ativas e também qualquer desativada que ainda tenha comanda aberta, para nenhuma comanda sumir de vista.
+- **Comanda** (`comanda.html`). No celular, a comanda ocupa a tela e o cardápio abre por cima. No notebook, os dois ficam lado a lado. O cardápio é agrupado por categoria, por preço dentro de cada grupo, com os indisponíveis no fim.
+- **Histórico** (`historico.html`). Começa no dia de hoje, lista as comandas encerradas, o total do dia e o total de cada forma de pagamento, para conferir o caixa. Tocar abre a comanda só para leitura, com o botão "Comanda do caixa".
+- **Gerenciar mesas** (`gerenciar-mesas.html`). Adicionar, mudar o nome (salvo ao sair do campo ou no Enter), desativar (com confirmação) e reativar.
 
 ```text
 CELULAR                          NOTEBOOK (a partir de 900px)
@@ -474,6 +474,8 @@ Cenários cobertos:
 - Observação aceita nos cinco tipos de item, e nunca obrigatória.
 - API fora do ar: devolve o último cardápio com `desatualizado: true`, ou 503 se não houver cache.
 - Cache: 20 pedidos juntos geram uma busca só, e o site de mentira confirma que só recebeu GET.
+- Histórico: as quatro formas de pagamento somam o total do dia, e a cancelada não entra.
+- Cardápio em grupos: ordem das categorias, por preço, com os indisponíveis no fim.
 - "Coca 350ml 🥤" é impresso como "Coca 350ml".
 
 Cenários da via da cozinha:

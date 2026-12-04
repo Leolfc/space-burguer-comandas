@@ -8,6 +8,7 @@ const campoDia = document.querySelector('#dia');
 const avisoDeErro = document.querySelector('#erro');
 const quantas = document.querySelector('#quantas');
 const total = document.querySelector('#total');
+const pagamentos = document.querySelector('#pagamentos');
 const lista = document.querySelector('#comandas');
 
 const hoje = diaDe(new Date());
@@ -25,6 +26,7 @@ async function mostrarDia() {
   avisoDeErro.textContent = '';
   quantas.textContent = 'Carregando...';
   total.textContent = '';
+  pagamentos.replaceChildren();
   lista.replaceChildren();
 
   let historico;
@@ -40,7 +42,13 @@ async function mostrarDia() {
 
   quantas.textContent = plural(historico.comandas.length, 'comanda', 'comandas');
   total.textContent = emReais(historico.totalCentavos);
+  pagamentos.replaceChildren(...Object.entries(historico.totalPorPagamento).map(desenharPagamento));
   lista.replaceChildren(...historico.comandas.map(desenharComanda));
+}
+
+// Para o dono conferir o caixa: "PIX" à esquerda, o total do dia em PIX à direita.
+function desenharPagamento([forma, centavos]) {
+  return criar('div', {}, criar('dt', {}, FORMAS_DE_PAGAMENTO[forma]), criar('dd', {}, emReais(centavos)));
 }
 
 function desenharComanda(comanda) {

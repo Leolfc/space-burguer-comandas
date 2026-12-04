@@ -110,7 +110,20 @@ export async function lerHistorico(dia) {
       totalCentavos: true,
     },
   });
-  return { dia, totalCentavos: comandas.reduce((soma, comanda) => soma + comanda.totalCentavos, 0), comandas };
+
+  // Começa com as quatro formas em zero, para a tela mostrar sempre as quatro: { DINHEIRO: 0, PIX: 0, ... }
+  const totalPorPagamento = Object.fromEntries(Object.keys(FormaPagamento).map((forma) => [forma, 0]));
+  for (const comanda of comandas) {
+    // A cancelada não tem forma de pagamento.
+    if (comanda.formaPagamento) totalPorPagamento[comanda.formaPagamento] += comanda.totalCentavos;
+  }
+
+  return {
+    dia,
+    totalCentavos: comandas.reduce((soma, comanda) => soma + comanda.totalCentavos, 0),
+    totalPorPagamento,
+    comandas,
+  };
 }
 
 // ---------- 2. O caminho único das mudanças ----------

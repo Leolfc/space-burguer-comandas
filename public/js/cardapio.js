@@ -1,4 +1,5 @@
 // O cardápio dentro da tela da comanda: lista, busca e categorias.
+import { agruparPorCategoria } from './agrupar.js';
 import { api } from './api.js';
 import { criar, trocarConteudo } from './dom.js';
 import { emReais, hora } from './formatar.js';
@@ -7,7 +8,7 @@ const VALIDADE = 60_000; // a cópia do servidor também vale 60 segundos; antes
 
 const busca = document.querySelector('#busca');
 const listaDeCategorias = document.querySelector('#categorias');
-const listaDePratos = document.querySelector('#pratos');
+const listaDeGrupos = document.querySelector('#grupos');
 const aviso = document.querySelector('#aviso-cardapio');
 const nadaEncontrado = document.querySelector('#nada-encontrado');
 
@@ -15,7 +16,7 @@ let cardapio = null; // o último que chegou
 let chegouEm = 0;
 let buscando = false;
 let jaDesenhado = '';
-let pratos = []; // um { item, elemento } para cada item desenhado
+let grupos = []; // um { valor, elemento, pratos } para cada categoria desenhada
 let categoria = ''; // a escolhida; vazio = todas
 let aoEscolher = () => {}; // o que fazer quando alguém toca num item
 
@@ -50,12 +51,12 @@ function desenharSeMudou() {
   if (conteudo === jaDesenhado) return;
   jaDesenhado = conteudo;
 
-  const comItens = categorias.filter(({ valor }) => itens.some((item) => item.categorias.includes(valor)));
-  if (!comItens.some(({ valor }) => valor === categoria)) categoria = '';
-  trocarConteudo(listaDeCategorias, [{ valor: '', label: 'Todos' }, ...comItens].map(desenharCategoria));
+  const agrupados = agruparPorCategoria(cardapio);
+  if (!agrupados.some(({ valor }) => valor === categoria)) categoria = '';
+  trocarConteudo(listaDeCategorias, [{ valor: '', label: 'Todos' }, ...agrupados].map(desenharCategoria));
 
-  pratos = itens.map((item) => ({ item, elemento: desenharPrato(item) }));
-  trocarConteudo(listaDePratos, pratos.map(({ elemento }) => elemento));
+  grupos = agrupados.map(desenharGrupo);
+  trocarConteudo(listaDeGrupos, grupos.map(({ elemento }) => elemento));
   filtrar();
 }
 
@@ -65,17 +66,31 @@ function desenharCategoria({ valor, label }) {
   botao.onclick = () => {
     categoria = valor;
     filtrar();
+    scrollTo(0, 0); // quem estava no fim da lista cairia no fim da nova, onde ficam os indisponíveis
   };
   return botao;
 }
 
-function desenharPrato(item) {
+// Devolve também os pratos, um { item, elemento } para cada, porque filtrar() esconde um por um.
+function desenharGrupo({ valor, label, itens }) {
+  const pratos = itens.map((item) => ({ item, elemento: desenharPrato(item, valor) }));
+  const elemento = criar(
+    'section',
+    { className: 'grupo' },
+    criar('h2', {}, label),
+    criar('ul', { className: 'pratos' }, ...pratos.map((prato) => prato.elemento)),
+  );
+  return { valor, elemento, pratos };
+}
+
+function desenharPrato(item, valor) {
   return criar(
     'li',
     {},
     criar(
       'button',
-      { id: `prato-${item.id}`, className: 'prato', disabled: item.indisponivel, onclick: () => aoEscolher(item) },
+      // A categoria entra no id porque um item pode estar em duas, e um id não pode se repetir na página.
+      { id: `prato-${valor}-${item.id}`, className: 'prato', disabled: item.indisponivel, onclick: () => aoEscolher(item) },
       criar('span', {}, item.nome),
       criar('strong', {}, item.indisponivel ? 'Indisponível' : emReais(item.precoCentavos)),
     ),
@@ -85,14 +100,17 @@ function desenharPrato(item) {
 // Não recria nada: só esconde e mostra o que já está desenhado.
 function filtrar() {
   const procurado = simplificar(busca.value);
-  for (const { item, elemento } of pratos) {
-    const daCategoria = !categoria || item.categorias.includes(categoria);
-    elemento.hidden = !daCategoria || !simplificar(item.nome).includes(procurado);
+  for (const { valor, elemento, pratos } of grupos) {
+    for (const prato of pratos) prato.elemento.hidden = !simplificar(prato.item.nome).includes(procurado);
+
+    // O título some junto com o grupo: se é de outra categoria, ou se a busca não achou nada nele.
+    const deOutraCategoria = categoria !== '' && categoria !== valor;
+    elemento.hidden = deOutraCategoria || pratos.every((prato) => prato.elemento.hidden);
   }
   for (const botao of listaDeCategorias.children) {
     botao.ariaPressed = String(botao.dataset.valor === categoria);
   }
-  nadaEncontrado.hidden = pratos.length === 0 || pratos.some(({ elemento }) => !elemento.hidden);
+  nadaEncontrado.hidden = grupos.length === 0 || grupos.some(({ elemento }) => !elemento.hidden);
 }
 
 // "Porção" vira "porcao". O NFD separa a letra do acento, e o replace joga o acento fora.

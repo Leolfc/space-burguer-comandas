@@ -2,7 +2,7 @@
 import './topo.js';
 import { LIMITE_DO_NOME_DA_MESA, LIMITE_DO_NUMERO_DA_MESA } from '../../compartilhado/regras.js';
 import { api } from './api.js';
-import { alertar, avisar, criar } from './dom.js';
+import { alertar, avisar, confirmar, criar } from './dom.js';
 
 const formulario = document.querySelector('#nova-mesa');
 const campoNumero = document.querySelector('#numero');
@@ -41,7 +41,7 @@ formulario.addEventListener('submit', async (evento) => {
   botao.disabled = false;
 });
 
-// Cada mesa é um formulário pequeno: dá para salvar o nome com Enter.
+// Uma linha por mesa: o número, o nome (que se salva sozinho) e o botão de desativar ou reativar.
 function desenharMesa(mesa) {
   const nome = criar('input', {
     value: mesa.nome ?? '',
@@ -49,39 +49,47 @@ function desenharMesa(mesa) {
     maxLength: LIMITE_DO_NOME_DA_MESA,
     ariaLabel: `Nome da mesa ${mesa.numero}`,
     autocomplete: 'off',
+    enterKeyHint: 'done', // a tecla Enter do celular aparece como "Concluído"
+    onchange: salvarNome, // o "change" acontece ao sair do campo ou no Enter, e só se o texto mudou
   });
+  const botao = mesa.ativa
+    ? criar('button', { className: 'discreto', onclick: desativar }, 'Desativar')
+    : criar('button', { className: 'secundario', onclick: () => mudarAtiva(true) }, 'Reativar');
   const linha = criar(
     'li',
-    { className: mesa.ativa ? '' : 'desativada' },
-    criar(
-      'form',
-      {
-        className: 'editar-mesa',
-        onsubmit: (evento) => {
-          evento.preventDefault();
-          mudar({ nome: nome.value }, 'Nome salvo');
-        },
-      },
-      criar('strong', {}, `Mesa ${mesa.numero}`, !mesa.ativa && criar('small', {}, ' desativada')),
-      nome,
-      criar('button', { className: 'secundario' }, 'Salvar nome'),
-      criar(
-        'button',
-        {
-          type: 'button', // sem isto, todo botão dentro de um form envia o form
-          className: 'secundario',
-          onclick: () => mudar({ ativa: !mesa.ativa }, mesa.ativa ? 'Mesa desativada' : 'Mesa reativada'),
-        },
-        mesa.ativa ? 'Desativar' : 'Reativar',
-      ),
-    ),
+    { className: mesa.ativa ? 'editar-mesa' : 'editar-mesa desativada' },
+    criar('strong', {}, `Mesa ${mesa.numero}`, !mesa.ativa && criar('small', {}, 'desativada')),
+    nome,
+    botao,
   );
+  let nomeSalvo = nome.value; // o último que o servidor confirmou
+
+  // Não redesenha a linha. Quem muda o nome e toca direto em "Desativar" já está com a pergunta
+  // aberta quando esta resposta chega, e a linha que fez a pergunta precisa continuar na tela.
+  async function salvarNome() {
+    const digitado = nome.value;
+    try {
+      const salva = await api('PATCH', `/mesas/${mesa.id}`, { nome: digitado });
+      nomeSalvo = salva.nome ?? '';
+      avisar(`Nome da Mesa ${mesa.numero} salvo`);
+    } catch (erro) {
+      alertar(`O nome da Mesa ${mesa.numero} não foi salvo. ${erro.message}`);
+    }
+    // Deu certo: mostra como ficou gravado, sem espaços sobrando. Deu errado: volta ao anterior.
+    // Se a pessoa já está digitando outro nome, não mexe.
+    if (nome.value === digitado) nome.value = nomeSalvo;
+  }
+
+  async function desativar() {
+    const pergunta = `Desativar a Mesa ${mesa.numero}? Ela some da tela de mesas. O histórico dela continua, e dá para reativar aqui.`;
+    if (await confirmar(pergunta, 'Desativar')) mudarAtiva(false);
+  }
 
   // Troca só esta linha, para não apagar um nome que esteja sendo digitado em outra.
-  async function mudar(mudanca, mensagem) {
+  async function mudarAtiva(ativa) {
     try {
-      linha.replaceWith(desenharMesa(await api('PATCH', `/mesas/${mesa.id}`, mudanca)));
-      avisar(mensagem);
+      linha.replaceWith(desenharMesa(await api('PATCH', `/mesas/${mesa.id}`, { ativa })));
+      avisar(`Mesa ${mesa.numero} ${ativa ? 'reativada' : 'desativada'}`);
     } catch (erro) {
       alertar(erro.message);
     }

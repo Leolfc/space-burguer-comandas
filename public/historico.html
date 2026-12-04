@@ -15,10 +15,7 @@
         <a href="/historico.html" aria-current="page">Histórico</a>
         <a href="/gerenciar-mesas.html">Gerenciar</a>
       </nav>
-      <div class="quem-entrou">
-        <span id="usuario"></span>
-        <button id="sair" class="secundario">Sair</button>
-      </div>
+      <button id="sair" class="secundario"><span id="usuario"></span> Sair</button>
     </header>
 
     <main class="estreita">
@@ -29,6 +26,8 @@
 
       <p id="erro" class="erro" role="alert"></p>
       <p class="linha-total"><span id="quantas">Carregando...</span> <strong id="total"></strong></p>
+      <!-- <dl> é a lista de pares "nome e valor". Vazia, não ocupa espaço. -->
+      <dl id="pagamentos" class="pagamentos"></dl>
       <ul id="comandas" class="lista"></ul>
     </main>
   </body>

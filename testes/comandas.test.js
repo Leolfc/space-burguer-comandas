@@ -503,8 +503,42 @@ test('o histórico mostra fechadas e canceladas, e não mostra a que está abert
   });
 });
 
+test('o histórico soma cada forma de pagamento, e as quatro juntas dão o total do dia', async () => {
+  const encerradas = [
+    ['PIX', 4100],
+    ['PIX', 700],
+    ['DINHEIRO', 3200],
+    ['CARTAO_CREDITO', 5200],
+    [null, 0], // cancelada
+  ];
+  for (const [i, [formaPagamento, totalCentavos]] of encerradas.entries()) {
+    await prisma.comanda.create({
+      data: {
+        mesaId: comanda.mesa.id,
+        travaMesa: `encerrada:${i}`,
+        status: formaPagamento ? 'FECHADA' : 'CANCELADA',
+        abertaPor: 'Ana',
+        encerradaEm: new Date('2026-12-02T20:00:00-03:00'),
+        encerradaPor: 'Caixa',
+        formaPagamento,
+        totalCentavos,
+      },
+    });
+  }
+
+  const { dados } = await historico('2026-12-02');
+  assert.deepEqual(dados.totalPorPagamento, { DINHEIRO: 3200, PIX: 4800, CARTAO_DEBITO: 0, CARTAO_CREDITO: 5200 });
+  assert.equal(dados.totalCentavos, 13200);
+  assert.equal(dados.comandas.length, 5);
+});
+
 test('dia sem venda vem vazio, e data inválida é recusada', async () => {
-  assert.deepEqual((await historico('2020-01-01')).dados, { dia: '2020-01-01', totalCentavos: 0, comandas: [] });
+  assert.deepEqual((await historico('2020-01-01')).dados, {
+    dia: '2020-01-01',
+    totalCentavos: 0,
+    totalPorPagamento: { DINHEIRO: 0, PIX: 0, CARTAO_DEBITO: 0, CARTAO_CREDITO: 0 },
+    comandas: [],
+  });
   for (const dia of ['', 'hoje', '2026-13-01', '2026-02-30', '2026-12', '02/12/2026', '2026-12-02T10:00']) {
     confere(await historico(dia), 400, 'DIA_INVALIDO');
   }

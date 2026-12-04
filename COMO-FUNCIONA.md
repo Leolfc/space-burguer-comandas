@@ -201,6 +201,7 @@ O garçom toca em "Space Bacon" e depois em "Adicionar":
 | `mesas.js`, `comanda.js`, `historico.js`, `gerenciar-mesas.js`, `login.js` | Um por tela. Comece sempre por eles |
 | `cardapio.js`, `janela-item.js`, `janela-fechar.js` | Partes da tela da comanda |
 | `salvar-item.js` | O lançamento que aguenta a internet cair |
+| `agrupar.js` | Separa o cardápio por categoria |
 | `api.js`, `atualizar.js`, `dom.js`, `formatar.js`, `topo.js` | Ferramentas que as telas dividem |
 
 ### HTML
@@ -227,7 +228,7 @@ O garçom toca em "Space Bacon" e depois em "Adicionar":
 
 **`position: sticky` segura o rodapé.** A lista rola, e o total e os botões continuam perto do polegar.
 
-**Cor nunca vai sozinha.** "Livre", "Aberta" e "falta enviar" estão escritos. Há quem não distinga verde de laranja, e o sol na tela apaga as cores.
+**Cor nunca vai sozinha.** A mesa livre diz "Livre", a aberta mostra o tempo e o valor, e "falta enviar" está escrito. Há quem não distinga as cores, e o sol na tela as apaga.
 
 **Os botões de ponto e pagamento são radios de verdade.** O radio está lá, transparente, por cima do botão desenhado. Assim ele recebe o toque e funciona com o teclado. Com `display: none`, nada disso funcionaria.
 
@@ -251,7 +252,7 @@ O garçom toca em "Space Bacon" e depois em "Adicionar":
 
 **Nenhum pedido espera para sempre.** No 4G ruim, um `fetch` pode ficar pendurado por minutos, com o botão travado. O `api.js` desiste em 15 segundos.
 
-**O filtro do cardápio só esconde.** Os itens são desenhados uma vez. Buscar e trocar de categoria só ligam e desligam o `hidden` de cada um, e por isso responde na hora. `simplificar()` tira os acentos dos dois lados, e "porcao" acha "Porção".
+**O filtro do cardápio só esconde.** Os itens são desenhados uma vez, dentro do grupo da categoria. Buscar e trocar de categoria só ligam e desligam o `hidden` de cada item e de cada grupo, e por isso responde na hora. `simplificar()` tira os acentos dos dois lados, e "porcao" acha "Porção".
 
 **Para manter:**
 
@@ -282,13 +283,53 @@ As fotos do site são pesadas: numa amostra de 5, uma tinha 7,6 MB. No 4G do gar
 
 **Para manter:** a API continua mandando `imagemUrl`. Se um dia quiserem fotos, o caminho é o nosso servidor fazer miniaturas, e não usar as originais.
 
+### Ajustes depois do teste no celular
+
+O que o uso num Android de verdade mostrou, e como cada coisa foi resolvida.
+
+**Um toque no voltar fecha só o cardápio.** A dúvida era se um toque levava direto para Mesas. Não leva. O navegador guarda uma pilha de endereços, e cada link tocado põe mais um em cima:
+
+```text
+/comanda.html?id=1#cardapio    você está aqui
+/comanda.html?id=1             1º voltar: a comanda
+/                              2º voltar: as mesas
+```
+
+Lançar um item não muda o endereço, então a pilha é a mesma com 1 ou 10 lançamentos. Testei no Chrome com 0, 1 e 3. Num Chrome muito antigo (antes do 126, de 2024), o voltar não fecha a janela do item. Ele fecha o cardápio por trás dela, e o toque seguinte já vai para Mesas. Atualizar o navegador resolve.
+
+**Cardápio em grupos.** O garçom pensa "uma bebida", e não "algo de R$ 7". `agruparPorCategoria()` devolve uma lista por categoria, e cada uma vira uma `<section>` com um `<h2>` e a sua `<ul>`. Para os indisponíveis irem ao fim sem perder a ordem de preço, basta um `sort()` que olha só a disponibilidade: ele não troca de lugar quem empata.
+
+**Cabeçalho em uma linha.** Em 360px, os três links e o Sair ocupam quase tudo, e o nome ao lado caía para a linha de baixo. Agora o nome fica **dentro** do botão, em cima da palavra "Sair", e usa a altura que o botão já tinha. No CSS são três ideias:
+
+- `flex-direction: column` empilha o nome e o "Sair". No notebook, o `@media` troca para `row`, e eles ficam lado a lado.
+- `flex-shrink: 0` nos links diz "estes não encolhem". `min-width: 0` no botão diz "este pode", porque um item de `flex` normalmente se recusa a ficar menor que o texto dele.
+- `text-overflow: ellipsis` põe "..." no nome que não coube. Só funciona junto com `overflow: hidden` e `white-space: nowrap`.
+
+**As 15 mesas sem rolar.** A altura vinha de três lugares: o título "Mesas", a margem e o "2 para a cozinha", que quebrava em duas linhas. O tempo subiu para o lado do número, o texto virou "2 p/ cozinha", e o card tem `min-height: 88px`. É `min-height`, e não `height`, para o card crescer se tiver nome e item pendente, em vez de cortar o texto. Nesse pior caso, com todas abertas, a grade termina em 600px num celular de 360px de largura.
+
+**Título que só o leitor de tela lê.** A aba marcada já diz "Mesas" para quem enxerga, mas quem usa leitor de tela se guia pelos títulos. A classe `so-leitor-de-tela` encolhe o `<h1>` a 1 pixel. Com `display: none`, o leitor também o ignoraria.
+
+**Total por forma de pagamento.** `lerHistorico()` soma no servidor, ao lado do total do dia, e as quatro formas vêm sempre, mesmo com zero. Na tela é uma `<dl>`, a lista do HTML para pares de nome (`<dt>`) e valor (`<dd>`). O `tabular-nums` dá a mesma largura a todos os algarismos, e os centavos ficam em coluna, fáceis de conferir.
+
+**O nome da mesa se salva sozinho.** O campo usa o evento `change`, que só acontece quando o texto mudou **e** a pessoa saiu do campo ou apertou Enter. O `input`, usado na busca do cardápio, acontece a cada letra, e mandaria um pedido por letra. Sem o botão, o aviso "Nome da Mesa 3 salvo" é a única confirmação. Se falhar, o campo volta ao nome anterior, para a tela não mostrar algo que não foi gravado.
+
+**"Desativar" é discreto e pergunta antes.** O destaque de um botão deve combinar com o quanto ele é usado. Parece só um texto, mas continua com 48px de altura para o dedo acertar.
+
+**Para manter:**
+
+- Link novo no cabeçalho não cabe em 360px. O espaço que sobra é o do nome.
+- Mais uma linha de texto no card da mesa faz a 5ª fileira sair da tela. Confira em 360px, com todas abertas e com nome.
+- Forma de pagamento nova entra no `schema.prisma`, em `FORMAS_DE_PAGAMENTO` (`formatar.js`) e na janela de fechar (`comanda.html`). A soma do histórico a inclui sozinha.
+- Em `gerenciar-mesas.js`, salvar o nome não redesenha a linha. Quem muda o nome e toca direto em "Desativar" já está com a pergunta aberta, e a linha trocada por baixo deixaria de responder.
+
 ### Para aprender mexendo
 
 Com o sistema aberto no Chrome, aperte F12:
 
 | Onde | O que fazer | O que você vai ver |
 | --- | --- | --- |
-| Ícone de celular, no alto do painel | Trocar entre 390px e 1366px | O `@media` mudando o desenho |
+| Ícone de celular, no alto do painel | Trocar entre 360px e 1366px | O `@media` mudando o desenho |
+| Elements, com o cabeçalho em 360px | Clicar no `#sair` e desligar `min-width: 0` no CSS ao lado, com um nome comprido | O botão se recusando a encolher |
 | Elements | Abrir o cardápio no modo celular e ver o endereço | O `#cardapio` e o `:target` |
 | Network | Deixar aberto na tela das mesas | Um pedido `mesas` a cada 5 segundos |
 | Network, de "No throttling" para "Offline" | Esperar e depois voltar | A faixa "Sem conexão" aparecendo e sumindo |

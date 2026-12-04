@@ -59,17 +59,19 @@ Serve para testar com o sistema rodando neste computador.
 1. Ligue o sistema com `npm run dev`.
 2. Conecte o celular no Wi-Fi do mesmo roteador. Não funciona no 4G nem na rede de convidados.
 3. Descubra o endereço deste computador com `ipconfig`: é o "Endereço IPv4" do "Adaptador Ethernet Ethernet". Ignore os que têm "vEthernet" no nome.
-4. No celular, abra `http://` + endereço + `:3000`, como `http://192.168.18.51:3000`. Digite o `http://`, senão alguns navegadores tentam HTTPS, que aqui não existe.
+4. No celular, abra `http://` + endereço + `:3001`, como `http://192.168.18.51:3001`. Digite o `http://`, senão alguns navegadores tentam HTTPS, que aqui não existe.
+
+O 3001 é a porta, que vem do `PORT` no `.env`. Se você mudar lá, troque também nos endereços e comandos desta página.
 
 ## Problemas comuns
 
 **O celular não abre o endereço.** Abra o mesmo endereço no navegador deste computador. Se aqui também não abrir, o endereço está errado ou o sistema está desligado. Se aqui abrir, confira se o celular está no Wi-Fi certo. Só então pense no firewall: no Windows deste computador já existe uma regra, "Node.js JavaScript Runtime", que libera o Node em rede marcada como "Pública". **Não mude a rede para "Particular"**, porque essa regra não vale lá. Se a regra tiver sumido, crie outra no PowerShell aberto como administrador:
 
 ```powershell
-New-NetFirewallRule -DisplayName "Comandas (teste)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 3000 -RemoteAddress LocalSubnet -Profile Any
+New-NetFirewallRule -DisplayName "Comandas (teste)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 3001 -RemoteAddress LocalSubnet -Profile Any
 ```
 
-Ela libera só a porta 3000 e só para a sua rede. Para desfazer: `Remove-NetFirewallRule -DisplayName "Comandas (teste)"`.
+Ela libera só a porta 3001 e só para a sua rede. Para desfazer: `Remove-NetFirewallRule -DisplayName "Comandas (teste)"`.
 
 **"Não consegui falar com o banco de dados".** Quase sempre é o Atlas bloqueando a sua internet, porque o endereço dela mudou. No site do Atlas, em "Network Access", libere o endereço atual.
 
@@ -77,6 +79,6 @@ Ela libera só a porta 3000 e só para a sua rede. Para desfazer: `Remove-NetFir
 
 **O Prisma mostra uma caixa sugerindo `prisma@latest`.** Ignore. Essa versão não funciona com este projeto (o motivo está no COMO-FUNCIONA).
 
-**"A porta 3000 já está em uso".** O sistema está aberto em outro terminal. Feche o outro ou mude `PORT` no `.env`.
+**"A porta 3001 já está em uso".** O sistema está aberto em outro terminal. Feche o outro ou mude `PORT` no `.env`.
 
 **Alguém esqueceu a senha.** Rode `npm run criar-usuario` com o mesmo login.

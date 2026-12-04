@@ -47,16 +47,21 @@ function mesaAberta(mesa) {
   return criar(
     'a',
     { id: `mesa-${mesa.id}`, className: 'mesa aberta', href: enderecoDaComanda(id) },
-    ...numeroENome(mesa),
-    criar('span', {}, 'Aberta ', criar('time', { dateTime: abertaEm })),
+    ...numeroENome(mesa, criar('time', { dateTime: abertaEm })),
     criar('strong', {}, emReais(totalCentavos)),
-    itensParaCozinha > 0 && criar('span', { className: 'pendente' }, `${itensParaCozinha} para a cozinha`),
+    itensParaCozinha > 0 && criar('span', { className: 'pendente' }, `${itensParaCozinha} p/ cozinha`),
   );
 }
 
-function numeroENome(mesa) {
+// O começo do card: o número, com o tempo ao lado se estiver aberta, e o nome embaixo, se tiver.
+function numeroENome(mesa, tempo) {
   return [
-    criar('span', { className: 'mesa-numero', ariaLabel: `Mesa ${mesa.numero}` }, String(mesa.numero)),
+    criar(
+      'span',
+      { className: 'mesa-topo' },
+      criar('span', { className: 'mesa-numero', ariaLabel: `Mesa ${mesa.numero}` }, String(mesa.numero)),
+      tempo,
+    ),
     mesa.nome && criar('span', { className: 'mesa-nome' }, mesa.nome),
   ];
 }
