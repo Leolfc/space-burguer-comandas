@@ -3,13 +3,16 @@
 // São as mesmas regras do site de delivery, reescritas.
 
 // A ordem importa: um item que está em "combo" e em "bebidas" é combo.
-// Categoria que não está aqui vira hambúrguer, igual ao site, e pede ponto da carne.
+// Só "space" e "smash" são hambúrguer, igual ao site. Qualquer outra categoria
+// (espetos, chope, copo de limão e as que forem criadas no painel) vira OUTRO:
+// sem adicionais e sem ponto da carne.
 export function tipoDoItem(categorias) {
   if (categorias.includes('porcoes')) return 'PORCAO';
   if (categorias.some(ehCategoriaDePastel)) return 'PASTEL';
   if (categorias.includes('combo')) return 'COMBO';
   if (categorias.includes('bebidas')) return 'BEBIDA';
-  return 'HAMBURGUER';
+  if (categorias.includes('space') || categorias.includes('smash')) return 'HAMBURGUER';
+  return 'OUTRO';
 }
 
 // Alguma palavra começa com "pastel" ou "pastei": "pastel", "pasteis", "pasteis-doces", "mini-pastel".

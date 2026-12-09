@@ -41,14 +41,16 @@ test('o tipo sai da categoria, na mesma ordem do site', () => {
   assert.equal(tipoDoItem(['combo', 'porcoes']), 'PORCAO');
 });
 
-test('categoria desconhecida vira hambúrguer, igual ao site', () => {
-  assert.equal(tipoDoItem(['sucos']), 'HAMBURGUER');
+test('categoria que não é space nem smash entra sem adicional, igual ao site', () => {
+  for (const categoria of ['espetos', 'chopp', 'copo-limao-e-gelo', 'sucos']) {
+    assert.equal(tipoDoItem([categoria]), 'OUTRO', categoria);
+  }
 });
 
 // A observação vale para todos os tipos. Quem confere isso é comandas.test.js.
 test('só hambúrguer e combo têm ponto da carne e adicionais', () => {
   for (const regra of [exigePontoDaCarne, aceitaAdicionais]) {
-    assert.deepEqual(['HAMBURGUER', 'COMBO', 'PORCAO', 'PASTEL', 'BEBIDA'].filter(regra), ['HAMBURGUER', 'COMBO']);
+    assert.deepEqual(['HAMBURGUER', 'COMBO', 'PORCAO', 'PASTEL', 'BEBIDA', 'OUTRO'].filter(regra), ['HAMBURGUER', 'COMBO']);
   }
 });
 

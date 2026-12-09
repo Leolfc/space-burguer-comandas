@@ -30,6 +30,7 @@ enum TipoItem {
   PORCAO
   PASTEL
   BEBIDA
+  OUTRO // espetos, chope e qualquer categoria nova do painel
 }
 
 enum PontoCarne {
