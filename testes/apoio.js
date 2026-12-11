@@ -120,7 +120,8 @@ export class Aparelho {
   }
 }
 
-// O cardápio dos testes de mesas e comandas: um item de cada tipo, um esgotado e dois adicionais.
+// O cardápio dos testes de mesas e comandas: um item de cada tipo, um esgotado, dois adicionais
+// de hambúrguer e um de pastel.
 const cardapioDaLoja = () => ({
   '/buscar/hamburguers': [
     { id: 'lanche', nome: 'Space Bacon 🥓', descricao: '', categoria: ['space'], preco: 32 },
@@ -134,6 +135,7 @@ const cardapioDaLoja = () => ({
   '/adicionais': [
     { id: 'bacon', nome: 'Bacon 🥓', preco: 9, ativo: true },
     { id: 'queijo', nome: 'Queijo', preco: 4.5, ativo: true },
+    { id: 'catupiry', nome: 'Catupiry', preco: 6, ativo: true, grupo: 'pastel' },
   ],
 });
 

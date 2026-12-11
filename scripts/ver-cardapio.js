@@ -32,7 +32,8 @@ function mostrar({ cardapio, escondidos }) {
   console.log('\nADICIONAIS');
   if (adicionais.length === 0) console.log('  nenhum');
   for (const adicional of adicionais) {
-    console.log(`  ${emReais(adicional.precoCentavos)}  ${adicional.nome}`);
+    const deQuem = adicional.grupo === 'pastel' ? '  (pastel)' : '';
+    console.log(`  ${emReais(adicional.precoCentavos)}  ${adicional.nome}${deQuem}`);
   }
 
   if (escondidos.length > 0) {

@@ -119,6 +119,20 @@ test('o item entra com nome, tipo e preço do cardápio, e a conta fecha', async
   assert.equal((await lancar('l2', COCA)).dados.totalCentavos, 10_000 + 700);
 });
 
+test('pastel entra com o adicional de pastel e sem ponto da carne', async () => {
+  const { status, dados } = await lancar('l1', {
+    ...COCA,
+    itemId: 'pastel',
+    adicionais: [{ adicionalId: 'catupiry', quantidade: 2 }],
+  });
+  assert.equal(status, 201);
+  assert.equal(dados.itens[0].tipo, 'PASTEL');
+  assert.deepEqual(dados.itens[0].adicionais, [
+    { adicionalId: 'catupiry', nome: 'Catupiry', precoCentavos: 600, quantidade: 2 },
+  ]);
+  assert.equal(dados.totalCentavos, 1200 + 2 * 600);
+});
+
 test('preço, nome e tipo mandados pela tela são ignorados', async () => {
   const { dados } = await lancar('l1', {
     ...LANCHE,
@@ -162,7 +176,9 @@ test('o que fere uma regra é recusado, e a comanda continua como estava', async
     'ponto em bebida': { ...COCA, pontoCarne: 'AO_PONTO' },
     'adicional em bebida': { ...COCA, adicionais: [bacon(1)] },
     'adicional em porção': { ...COCA, itemId: 'porcao', adicionais: [bacon(1)] },
-    'adicional em pastel': { ...COCA, itemId: 'pastel', adicionais: [bacon(1)] },
+    'adicional de hambúrguer no pastel': { ...COCA, itemId: 'pastel', adicionais: [bacon(1)] },
+    'adicional de pastel no hambúrguer': { ...LANCHE, adicionais: [{ adicionalId: 'catupiry', quantidade: 1 }] },
+    'ponto da carne no pastel': { ...COCA, itemId: 'pastel', pontoCarne: 'AO_PONTO' },
     '5 do mesmo adicional': { ...LANCHE, adicionais: [bacon(5)] },
     'o mesmo adicional duas vezes': { ...LANCHE, adicionais: [bacon(4), bacon(1)] },
     'zero do adicional': { ...LANCHE, adicionais: [bacon(0)] },

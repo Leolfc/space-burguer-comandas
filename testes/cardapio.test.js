@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, mock, test } from 'node:test';
-import { aceitaAdicionais, exigePontoDaCarne, subtotalCentavos, tipoDoItem } from '../compartilhado/regras.js';
+import {
+  aceitaAdicionais,
+  exigePontoDaCarne,
+  grupoDoAdicional,
+  grupoDoTipo,
+  subtotalCentavos,
+  tipoDoItem,
+} from '../compartilhado/regras.js';
 import { config } from '../src/config.js';
 import { lerCardapio, montarCardapio } from '../src/servicos/cardapio.js';
 import { criarUsuario } from '../src/servicos/usuarios.js';
@@ -21,6 +28,7 @@ const respostasDoSite = () => ({
   '/adicionais': [
     { id: 'a1', nome: 'Bacon 🥓', preco: 9, ativo: true },
     { id: 'a2', nome: 'Picles', preco: 8, ativo: false },
+    { id: 'a3', nome: 'Catupiry', preco: 6, ativo: true, grupo: 'pastel' },
   ],
 });
 
@@ -48,10 +56,23 @@ test('categoria que não é space nem smash entra sem adicional, igual ao site',
 });
 
 // A observação vale para todos os tipos. Quem confere isso é comandas.test.js.
-test('só hambúrguer e combo têm ponto da carne e adicionais', () => {
-  for (const regra of [exigePontoDaCarne, aceitaAdicionais]) {
-    assert.deepEqual(['HAMBURGUER', 'COMBO', 'PORCAO', 'PASTEL', 'BEBIDA', 'OUTRO'].filter(regra), ['HAMBURGUER', 'COMBO']);
-  }
+const TODOS_OS_TIPOS = ['HAMBURGUER', 'COMBO', 'PORCAO', 'PASTEL', 'BEBIDA', 'OUTRO'];
+
+test('só hambúrguer e combo têm ponto da carne', () => {
+  assert.deepEqual(TODOS_OS_TIPOS.filter(exigePontoDaCarne), ['HAMBURGUER', 'COMBO']);
+});
+
+test('hambúrguer, combo e pastel têm adicionais', () => {
+  assert.deepEqual(TODOS_OS_TIPOS.filter(aceitaAdicionais), ['HAMBURGUER', 'COMBO', 'PASTEL']);
+});
+
+test('pastel enxerga os adicionais de pastel; os antigos, sem grupo, são de hambúrguer', () => {
+  assert.equal(grupoDoTipo('PASTEL'), 'pastel');
+  assert.equal(grupoDoTipo('HAMBURGUER'), 'hamburguer');
+  assert.equal(grupoDoTipo('COMBO'), 'hamburguer');
+  assert.equal(grupoDoAdicional({ grupo: 'pastel' }), 'pastel');
+  assert.equal(grupoDoAdicional({ grupo: null }), 'hamburguer');
+  assert.equal(grupoDoAdicional({}), 'hamburguer');
 });
 
 test('subtotal: (preço + adicionais) × quantidade', () => {
@@ -187,7 +208,10 @@ test('o cardápio vem do mais barato ao mais caro, sem o que o site esconde', as
       ['Space Bacon 🥓', 'HAMBURGUER', 3200, false],
     ],
   );
-  assert.deepEqual(cardapio.adicionais, [{ id: 'a1', nome: 'Bacon 🥓', precoCentavos: 900 }]);
+  assert.deepEqual(cardapio.adicionais, [
+    { id: 'a1', nome: 'Bacon 🥓', precoCentavos: 900, grupo: 'hamburguer' },
+    { id: 'a3', nome: 'Catupiry', precoCentavos: 600, grupo: 'pastel' },
+  ]);
 });
 
 test('a cópia vale 60 segundos; depois disso chega o preço novo', async () => {

@@ -20,10 +20,20 @@ function ehCategoriaDePastel(categoria) {
   return /(^|-)paste[li]/.test(categoria);
 }
 
-// Hoje as duas respostas são iguais. São duas funções porque uma pode mudar sem a outra.
+// Pastel tem adicionais, mas não tem ponto da carne. Por isso são duas funções.
 // Observação não tem função: no salão todo item aceita, e ela é sempre opcional.
 export function aceitaAdicionais(tipo) {
-  return tipo === 'HAMBURGUER' || tipo === 'COMBO';
+  return tipo === 'HAMBURGUER' || tipo === 'COMBO' || tipo === 'PASTEL';
+}
+
+// Cada adicional é de um grupo, escolhido no painel do site. Pastel só enxerga os do grupo
+// "pastel"; hambúrguer e combo, os outros. Adicional sem grupo (os antigos) é de hambúrguer.
+export function grupoDoTipo(tipo) {
+  return tipo === 'PASTEL' ? 'pastel' : 'hamburguer';
+}
+
+export function grupoDoAdicional(adicional) {
+  return adicional?.grupo === 'pastel' ? 'pastel' : 'hamburguer';
 }
 
 export function exigePontoDaCarne(tipo) {

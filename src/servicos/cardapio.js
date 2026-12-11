@@ -1,6 +1,6 @@
 // O cardápio vem do site de delivery, que está em produção. Daqui só saem pedidos GET.
 // São três partes: buscar no site, arrumar o que chegou e guardar uma cópia por um tempo.
-import { tipoDoItem } from '../../compartilhado/regras.js';
+import { grupoDoAdicional, tipoDoItem } from '../../compartilhado/regras.js';
 import { config } from '../config.js';
 import { ErroHttp } from '../erros.js';
 
@@ -83,7 +83,7 @@ export function montarCardapio({ itens, categorias, adicionais }) {
     } else if (precoCentavos === null) {
       escondidos.push({ nome, motivo: 'preço inválido' });
     } else {
-      cardapio.adicionais.push({ id: adicional.id, nome, precoCentavos });
+      cardapio.adicionais.push({ id: adicional.id, nome, precoCentavos, grupo: grupoDoAdicional(adicional) });
     }
   }
 

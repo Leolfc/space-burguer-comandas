@@ -2,6 +2,7 @@
 import {
   aceitaAdicionais,
   exigePontoDaCarne,
+  grupoDoTipo,
   LIMITE_DA_OBSERVACAO,
   LIMITE_DE_QUANTIDADE,
   LIMITE_POR_ADICIONAL,
@@ -68,7 +69,9 @@ export function abrirParaEditar(linha) {
 // Os que já estão na linha mantêm o preço dela, e aparecem mesmo que tenham saído do cardápio.
 function opcoesDeAdicionais(tipo, daLinha) {
   if (!aceitaAdicionais(tipo)) return [];
-  const doCardapio = (cardapioNaTela()?.adicionais ?? []).map(({ id, nome, precoCentavos }) => ({
+  // Só os do grupo do item: pastel vê os de pastel, hambúrguer e combo veem os outros
+  const doGrupo = (cardapioNaTela()?.adicionais ?? []).filter((adicional) => adicional.grupo === grupoDoTipo(tipo));
+  const doCardapio = doGrupo.map(({ id, nome, precoCentavos }) => ({
     adicionalId: id,
     nome,
     precoCentavos,

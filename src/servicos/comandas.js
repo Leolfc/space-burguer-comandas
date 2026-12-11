@@ -6,6 +6,7 @@ import {
   aceitaAdicionais,
   exigePontoDaCarne,
   faltaIrParaCozinha,
+  grupoDoTipo,
   LIMITE_DA_OBSERVACAO,
   LIMITE_DE_QUANTIDADE,
   LIMITE_POR_ADICIONAL,
@@ -216,7 +217,8 @@ function acharDisponivel(cardapio, lista, id, nomeConhecido = 'O que você escol
 // Põe nome e preço nos adicionais escolhidos. "antes" é a linha como estava.
 // Pedir mais de um adicional exige que ele esteja disponível agora. A conta é da linha inteira:
 // passar de 1 para 2 lanches com bacon também pede mais um bacon.
-function montarAdicionais(escolhas, antes, cardapio) {
+// Adicional novo precisa ser do grupo do item: o Catupiry do pastel não entra no hambúrguer.
+function montarAdicionais(escolhas, antes, cardapio, tipo) {
   return escolhas.adicionais.map(({ adicionalId, quantidade }) => {
     const antigo = antes.adicionais.find((adicional) => adicional.adicionalId === adicionalId);
     const pediaAntes = antigo ? antigo.quantidade * antes.quantidade : 0;
@@ -224,6 +226,9 @@ function montarAdicionais(escolhas, antes, cardapio) {
 
     const doCardapio =
       pedeAgora > pediaAntes ? acharDisponivel(cardapio, 'adicionais', adicionalId, antigo?.nome) : null;
+    if (!antigo && doCardapio && doCardapio.grupo !== grupoDoTipo(tipo)) {
+      recusar(`${doCardapio.nome} não é adicional deste item.`);
+    }
     // O que já estava na linha mantém o preço com que entrou.
     const { nome, precoCentavos } = antigo ?? doCardapio;
     return { adicionalId, nome, precoCentavos, quantidade };
@@ -254,7 +259,7 @@ export async function lancarItem(comandaId, pedido = {}, usuario) {
       tipo,
       precoCentavos,
       ...escolhas,
-      adicionais: montarAdicionais(escolhas, LINHA_VAZIA, cardapio),
+      adicionais: montarAdicionais(escolhas, LINHA_VAZIA, cardapio, tipo),
       lancadoEm: new Date(),
       lancadoPor: usuario.nome,
     };
@@ -291,7 +296,7 @@ export async function editarItem(comandaId, linhaId, pedido = {}) {
     }
 
     if (aumentou) acharDisponivel(cardapio, 'itens', linha.itemId, linha.nome);
-    const adicionais = montarAdicionais(escolhas, linha, cardapio);
+    const adicionais = montarAdicionais(escolhas, linha, cardapio, linha.tipo);
     return trocarLinha(comanda, { ...linha, ...escolhas, adicionais });
   });
 }
