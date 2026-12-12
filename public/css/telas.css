@@ -64,7 +64,9 @@
   background: var(--texto);
   color: #fff;
   text-align: center;
-  transform: translateX(-50%); /* com left: 50%, centraliza sem saber a largura */
+  transform: translateX(
+    -50%
+  ); /* com left: 50%, centraliza sem saber a largura */
   pointer-events: none; /* o toque passa por ele e acerta o que está atrás */
 }
 
@@ -252,6 +254,12 @@
   margin-right: 16px;
   padding: 10px 0;
   color: var(--laranja-escuro);
+  border: 1px solid #140204;
+  border-radius: 8px;
+  padding: 7px 10px;
+  background-color: ghostwhite;
+  margin-bottom: 18px;
+  font-size: 16px;
 }
 
 .comanda-topo p {
@@ -356,7 +364,7 @@
   color: var(--texto);
 }
 
-.categoria[aria-pressed='true'] {
+.categoria[aria-pressed="true"] {
   border-color: var(--laranja);
   background: var(--laranja);
   color: #fff;
@@ -644,7 +652,7 @@ form > .linha-contador {
 }
 
 .opcao:has(:checked)::before {
-  content: '✓';
+  content: "✓";
   margin-right: 6px;
 }
 
@@ -686,7 +694,7 @@ form > .linha-contador {
     background: var(--fundo);
   }
 
-  .categoria:not([aria-pressed='true']):hover,
+  .categoria:not([aria-pressed="true"]):hover,
   .prato:enabled:hover {
     background: var(--laranja-claro);
   }

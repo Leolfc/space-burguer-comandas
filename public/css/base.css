@@ -141,6 +141,11 @@ button.discreto {
   padding: 4px 8px;
   border-bottom: 1px solid var(--borda);
   background: var(--papel);
+a{
+  font-weight: bold;
+ 
+}
+
 }
 
 .topo nav {
